@@ -1,0 +1,3085 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <link rel="manifest" href="./manifest.json">
+    <meta name="theme-color" content="#319795">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Покупки">
+    <link rel="apple-touch-icon" href="./icon-192.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Список покупок — Реліз v76</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            background-color: #e6f4f5;
+            color: #2d3748;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100dvh;
+            overflow: hidden;
+            margin: 0;
+        }
+        .phone-container {
+            width: 100%;
+            max-width: 420px;
+            height: 100dvh;
+            max-height: 850px;
+            background: #e6f4f5;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+        }
+        @media (min-width: 421px) {
+            .phone-container {
+                border-radius: 40px;
+                border: 10px solid #2d3748;
+                height: 800px;
+                box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+            }
+        }
+        .content-area {
+            flex: 1;
+            overflow-y: auto;
+            padding: 12px 16px 110px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            -webkit-overflow-scrolling: touch;
+        }
+        .search-box-wrap {
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            background: #ffffff;
+            border-radius: 12px;
+            padding: 8px 12px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+            border: 1px solid #cbd5e0;
+        }
+        .search-box-wrap input {
+            border: none;
+            outline: none;
+            width: 100%;
+            font-size: 14px;
+            background: transparent;
+            color: #2d3748;
+            margin-left: 8px;
+        }
+        .item-card {
+            background: #ffffff;
+            border-radius: 14px;
+            padding: 12px 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+            border-left: 6px solid #2b6cb0;
+            position: relative;
+            cursor: pointer;
+            transition: background 0.15s;
+            flex-shrink: 0;
+            width: 100%;
+            margin-left: 0;
+        }
+        .item-card:active {
+            background: #f7fafc;
+        }
+        .item-card.group-card {
+            background: #ffffff;
+            border-left: 6px solid #38a169;
+        }
+        .item-card.subcat-card {
+            margin-left: 20px;
+            width: calc(100% - 20px);
+            background: #fbfbfc;
+        }
+        .item-card.sub-subcat-card {
+            margin-left: 36px;
+            width: calc(100% - 36px);
+            background: #f7f9fc;
+        }
+        .item-card.product-card {
+            margin-left: 20px;
+            width: calc(100% - 20px);
+            background: #faf9fc;
+        }
+        .item-card.subcat-product-card {
+            margin-left: 40px;
+            width: calc(100% - 40px);
+            background: #faf9fc;
+        }
+        .item-card.sub-subcat-product-card {
+            margin-left: 52px;
+            width: calc(100% - 52px);
+            background: #faf9fc;
+        }
+        .item-card.full-width-card {
+            margin-left: 0 !important;
+            width: 100% !important;
+            background: #ffffff !important;
+        }
+        .item-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex: 1;
+            min-width: 0;
+        }
+        .star-toggle {
+            background: none;
+            border: none;
+            font-size: 20px;
+            color: #cbd5e0;
+            cursor: pointer;
+            padding: 2px;
+        }
+        .star-toggle.active {
+            color: #d69e2e;
+        }
+        .item-img-wrap {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            background: #edf2f7;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            flex-shrink: 0;
+            overflow: hidden;
+        }
+        .item-text-group {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            min-width: 0;
+        }
+        .item-title {
+            font-size: 15px;
+            font-weight: 600;
+            color: #2d3748;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .item-subtitle {
+            font-size: 11px;
+            color: #718096;
+            font-weight: 500;
+        }
+        .qty-pill-btn {
+            background: #e6fffa;
+            color: #234e52;
+            border: 1px solid #81e6d9;
+            border-radius: 10px;
+            padding: 4px 8px;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        .qty-pill-btn.empty {
+            background: #edf2f7;
+            color: #4a5568;
+            border-color: #cbd5e0;
+        }
+        .category-arrow {
+            font-size: 12px;
+            color: #a0aec0;
+            transition: transform 0.2s;
+            margin-right: 6px;
+        }
+        .category-arrow.collapsed {
+            transform: rotate(-90deg);
+        }
+        .item-right {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .dots-menu-btn {
+            background: none;
+            border: none;
+            font-size: 18px;
+            color: #a0aec0;
+            cursor: pointer;
+            padding: 6px;
+            border-radius: 50%;
+        }
+        .dots-menu-btn:active {
+            background: #edf2f7;
+        }
+        .checkbox-custom {
+            width: 22px;
+            height: 22px;
+            border: 2px solid #cbd5e0;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .checkbox-custom.checked {
+            background: #319795;
+            border-color: #319795;
+            color: #ffffff;
+            font-size: 13px;
+        }
+        .bottom-nav-bar {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: #ffffff;
+            padding: 8px 10px calc(18px + env(safe-area-inset-bottom, 0px)) 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 -4px 15px rgba(0,0,0,0.06);
+            border-top-left-radius: 24px;
+            border-top-right-radius: 24px;
+            z-index: 100;
+            gap: 2px;
+        }
+        .nav-tab {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2px;
+            font-size: 9.5px;
+            color: #718096;
+            cursor: pointer;
+            background: transparent;
+            border: none;
+            padding: 6px 4px;
+            border-radius: 14px;
+            flex: 1;
+            min-width: 0;
+        }
+        .nav-tab.active {
+            background: #edf2f7;
+            color: #2b6cb0;
+            font-weight: 600;
+        }
+        .nav-tab.active-star-tab {
+            color: #d69e2e;
+            background: #fefcbf;
+        }
+        .nav-tab.active-recipe-tab {
+            color: #c05621;
+            background: #fffaf0;
+        }
+        .modal-overlay {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0, 0, 0, 0.52);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            padding: 16px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease;
+        }
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .modal-content {
+            background: #ffffff;
+            width: 100%;
+            max-width: 360px;
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.18);
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            max-height: 88dvh;
+            overflow-y: auto;
+        }
+        .modal-content.fixed-frame {
+            padding: 0;
+            overflow: hidden;
+            gap: 0;
+            height: 86dvh;
+            max-height: 700px;
+        }
+        .modal-fixed-header {
+            padding: 16px 18px 14px 18px;
+            border-bottom: 1px solid #e2e8f0;
+            background: #ffffff;
+            flex-shrink: 0;
+            z-index: 2;
+        }
+        .modal-scroll-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            -webkit-overflow-scrolling: touch;
+        }
+        .modal-fixed-footer {
+            padding: 12px 18px 16px 18px;
+            border-top: 1px solid #e2e8f0;
+            background: #f8fafc;
+            display: flex;
+            gap: 10px;
+            flex-shrink: 0;
+            z-index: 2;
+        }
+        .modal-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: #2d3748;
+            text-align: center;
+            line-height: 1.3;
+        }
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .form-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #4a5568;
+        }
+        .form-input, .form-select, .form-textarea {
+            width: 100%;
+            padding: 10px 14px;
+            border: 1px solid #cbd5e0;
+            border-radius: 10px;
+            font-size: 14px;
+            outline: none;
+            background: #f7fafc;
+            color: #2d3748;
+        }
+        .form-textarea {
+            min-height: 90px;
+            resize: vertical;
+            line-height: 1.45;
+        }
+        .form-input:focus, .form-select:focus, .form-textarea:focus {
+            border-color: #319795;
+            background: #ffffff;
+        }
+        .modal-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 4px;
+        }
+        .modal-btn {
+            flex: 1;
+            padding: 10px 8px;
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+            text-align: center;
+        }
+        .modal-btn.cancel {
+            background: #edf2f7;
+            color: #4a5568;
+        }
+        .modal-btn.submit {
+            background: #319795;
+            color: #ffffff;
+        }
+        .modal-btn.orange {
+            background: #dd6b20;
+            color: #ffffff;
+        }
+        .modal-btn.star-btn {
+            background: #fefcbf;
+            color: #b7791f;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+        }
+        .modal-btn.danger {
+            background: #e53e3e;
+            color: #ffffff;
+        }
+        .filter-pill-btn {
+            border: none;
+            border-radius: 16px;
+            padding: 6px 12px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            background: rgba(255, 255, 255, 0.22);
+            color: #ffffff;
+            transition: all 0.15s;
+        }
+        .filter-pill-btn.active {
+            background: #ffffff;
+            color: #c05621;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+        }
+        .ing-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 10px 12px;
+        }
+        .portion-stepper-btn {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            border: none;
+            background: #edf2f7;
+            color: #2d3748;
+            font-size: 18px;
+            font-weight: 800;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .portion-stepper-btn:active {
+            background: #cbd5e0;
+        }
+    </style>
+</head>
+<body>
+
+<div class="phone-container">
+    <div class="content-area" id="contentArea"></div>
+
+    <div class="bottom-nav-bar">
+        <button class="nav-tab active" id="tabHome" onclick="switchTab('home')">
+            <span style="font-size: 15px;">🏠</span>
+            <span>Головна</span>
+        </button>
+        <button class="nav-tab" id="tabCatalog" onclick="switchTab('catalog')">
+            <span style="font-size: 15px;">📖</span>
+            <span>Каталог</span>
+        </button>
+        <button class="nav-tab" id="tabMyList" onclick="switchTab('mylist')">
+            <span style="font-size: 15px;">📝</span>
+            <span>Список</span>
+        </button>
+        <button class="nav-tab" id="tabFavorites" onclick="switchTab('favorites')">
+            <span style="font-size: 15px;">⭐</span>
+            <span>Улюблені</span>
+        </button>
+        <button class="nav-tab" id="tabRecipes" onclick="switchTab('recipes')">
+            <span style="font-size: 15px;">🍳</span>
+            <span>Рецепти</span>
+        </button>
+        <button class="nav-tab" id="tabLists" onclick="switchTab('lists')">
+            <span style="font-size: 15px;">📚</span>
+            <span>Списки</span>
+        </button>
+    </div>
+</div>
+
+<!-- Add / Create Product or List Modal -->
+<div class="modal-overlay" id="addModal">
+    <div class="modal-content">
+        <div class="modal-title" id="modalTitle">Додати новий продукт</div>
+        <div class="form-group" id="groupProductName">
+            <label class="form-label" id="labelInputName">Назва продукту</label>
+            <input type="text" id="newProductName" class="form-input" placeholder="Наприклад: Лампочка, Молоко...">
+        </div>
+        <div class="form-group" id="groupCategory">
+            <label class="form-label">Категорія (група товарів)</label>
+            <select id="newProductCategory" class="form-select" onchange="handleCategoryChange()"></select>
+        </div>
+        <div class="form-group" id="groupNewCategory" style="display: none;">
+            <label class="form-label">Назва нової категорії</label>
+            <input type="text" id="newCategoryInput" class="form-input" placeholder="Наприклад: Овочі, Молочні...">
+        </div>
+        <div class="form-group" id="groupAddToSelectedList" style="display: none; flex-direction: row; align-items: center; gap: 8px; background: #edf2f7; padding: 10px 12px; border-radius: 10px;">
+            <input type="checkbox" id="addToSelectedListCheckbox" checked style="width: 18px; height: 18px; accent-color: #319795; cursor: pointer;">
+            <label for="addToSelectedListCheckbox" id="addToSelectedListLabel" style="font-size: 13px; font-weight: 600; color: #2d3748; cursor: pointer;">Також додати до списку</label>
+        </div>
+        <div class="modal-actions">
+            <button class="modal-btn cancel" onclick="closeModal()">Скасувати</button>
+            <button class="modal-btn submit" onclick="submitModalData()">Додати</button>
+        </div>
+    </div>
+</div>
+
+<!-- Quantity Modal for Shopping List Items -->
+<div class="modal-overlay" id="quantityModal">
+    <div class="modal-content">
+        <div class="modal-title" id="quantityModalTitle">Кількість товару</div>
+        <div style="font-size: 12px; color: #718096; text-align: center;" id="quantityModalSubtitle"></div>
+        <div class="form-group">
+            <label class="form-label">Кількість або вага</label>
+            <input type="number" id="qtyAmountInput" class="form-input" step="any" min="0" placeholder="Наприклад: 2 або 500">
+        </div>
+        <div class="form-group">
+            <label class="form-label">Одиниця виміру</label>
+            <select id="qtyUnitSelect" class="form-select">
+                <option value="шт">шт</option>
+                <option value="г">г</option>
+                <option value="кг">кг</option>
+                <option value="мл">мл</option>
+                <option value="л">л</option>
+                <option value="уп">уп</option>
+                <option value="пуч.">пуч.</option>
+                <option value="ст. л.">ст. л.</option>
+                <option value="ч. л.">ч. л.</option>
+            </select>
+        </div>
+        <div class="modal-actions">
+            <button class="modal-btn cancel" onclick="clearItemQuantity()">Очистити</button>
+            <button class="modal-btn cancel" onclick="closeQuantityModal()">Скасувати</button>
+            <button class="modal-btn submit" onclick="saveItemQuantity()">Зберегти</button>
+        </div>
+    </div>
+</div>
+
+<!-- Select List Modal -->
+<div class="modal-overlay" id="selectListModal">
+    <div class="modal-content">
+        <div class="modal-title" id="selectListModalTitle">Додати до списку</div>
+        <div class="form-group" id="existingListGroup">
+            <label class="form-label">Виберіть існуючий список</label>
+            <select id="targetListSelect" class="form-select"></select>
+        </div>
+        <div class="form-group" id="newListInputGroup" style="display:none;">
+            <label class="form-label">Назва нового списку</label>
+            <input type="text" id="newListNameInput" class="form-input" placeholder="Наприклад: Супермаркет, Дім...">
+        </div>
+        <div class="modal-actions">
+            <button class="modal-btn cancel" onclick="closeSelectListModal()">Скасувати</button>
+            <button class="modal-btn submit" onclick="confirmAddToList()">Додати</button>
+        </div>
+    </div>
+</div>
+
+<!-- Empty List Prompt Modal -->
+<div class="modal-overlay" id="emptyListPromptModal">
+    <div class="modal-content">
+        <div class="modal-title" id="emptyListPromptTitle">Список порожній</div>
+        <div style="font-size: 14px; color: #4a5568; text-align: center;" id="emptyListPromptText">
+            Цей список порожній. Бажаєте перейти до каталогу для вибору товарів?
+        </div>
+        <div class="modal-actions">
+            <button class="modal-btn cancel" onclick="closeEmptyListPrompt()">Скасувати</button>
+            <button class="modal-btn submit" onclick="goToCatalogForEmptyList()">До каталогу</button>
+        </div>
+    </div>
+</div>
+
+<!-- Post Add Prompt Modal -->
+<div class="modal-overlay" id="postAddPromptModal">
+    <div class="modal-content">
+        <div class="modal-title" id="postAddModalTitle">Товар додано! 🛒</div>
+        <div style="font-size: 14px; color: #4a5568; text-align: center;" id="postAddPromptText">
+            Товар успішно додано до списку. Оберіть подальшу дію:
+        </div>
+        <div class="modal-actions">
+            <button class="modal-btn cancel" onclick="goToCatalogFromPostAdd()" title="Продовжити додавати з каталогу">Додати з каталогу</button>
+            <button class="modal-btn star-btn" onclick="goToFavoritesFromPostAdd()" title="Додати з улюблених">Додати з ⭐</button>
+            <button class="modal-btn submit" onclick="goToMyListFromPostAdd()" title="Перейти до списку">До списку</button>
+        </div>
+    </div>
+</div>
+
+<!-- Add Choice Modal -->
+<div class="modal-overlay" id="addChoiceModal">
+    <div class="modal-content">
+        <div class="modal-title" id="addChoiceModalTitle">Додати товари до списку</div>
+        <div style="font-size: 14px; color: #4a5568; text-align: center;">
+            Оберіть джерело додавання товарів:
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 4px;">
+            <button class="modal-btn submit" style="padding: 12px; font-size: 14px; width: 100%;" onclick="chooseAddFromCatalog()">📖 Додати з каталогу</button>
+            <button class="modal-btn star-btn" style="padding: 12px; font-size: 14px; width: 100%; justify-content: center;" onclick="chooseAddFromFavorites()">⭐ Додати з улюблених</button>
+            <button class="modal-btn orange" style="padding: 12px; font-size: 14px; width: 100%;" onclick="chooseAddFromRecipes()">🍳 Додати з рецептів</button>
+            <button class="modal-btn cancel" style="padding: 12px; font-size: 14px; width: 100%;" onclick="chooseAddCustomProduct()">➕ Створити новий товар</button>
+        </div>
+        <div class="modal-actions" style="margin-top: 0;">
+            <button class="modal-btn cancel" onclick="closeAddChoiceModal()" style="width: 100%;">Скасувати</button>
+        </div>
+    </div>
+</div>
+
+<!-- Create / Edit Recipe Modal with Fixed Header & Fixed Bottom Buttons -->
+<div class="modal-overlay" id="recipeFormModal">
+    <div class="modal-content fixed-frame">
+        <div class="modal-fixed-header">
+            <div class="modal-title" id="recipeFormModalTitle">Новий рецепт</div>
+        </div>
+
+        <div class="modal-scroll-body">
+            <div class="form-group">
+                <label class="form-label">Назва страви</label>
+                <input type="text" id="recipeTitleInput" class="form-input" placeholder="Наприклад: Грибний крем-суп">
+            </div>
+
+            <div style="display: flex; gap: 8px;">
+                <div class="form-group" style="flex: 1.4;">
+                    <label class="form-label">Категорія</label>
+                    <select id="recipeCategorySelect" class="form-select">
+                        <option value="Перші страви">Перші страви</option>
+                        <option value="Сніданки">Сніданки</option>
+                        <option value="Основні страви">Основні страви</option>
+                        <option value="Салати">Салати</option>
+                        <option value="Випічка та десерти">Випічка та десерти</option>
+                    </select>
+                </div>
+                <div class="form-group" style="flex: 0.8;">
+                    <label class="form-label">Порцій</label>
+                    <input type="number" id="recipeServingsInput" class="form-input" min="1" max="50" value="4">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Час приготування</label>
+                <input type="text" id="recipeTimeInput" class="form-input" placeholder="Наприклад: 35 хв">
+            </div>
+
+            <div class="form-group">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <label class="form-label" style="margin: 0;">Інгредієнти</label>
+                    <button type="button" onclick="addRecipeIngredientRow()" style="background: #e6fffa; color: #234e52; border: 1px solid #81e6d9; border-radius: 8px; padding: 4px 10px; font-size: 12px; font-weight: 700; cursor: pointer;">+ Додати рядок</button>
+                </div>
+                <div id="recipeIngredientsBuilder" style="display: flex; flex-direction: column; gap: 8px;"></div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Опис приготування (кожен рядок або абзац — крок)</label>
+                <textarea id="recipeStepsTextarea" class="form-textarea" placeholder="1. Підготуйте інгредієнти...&#10;2. Обсмажте овочі до м'якості..."></textarea>
+            </div>
+        </div>
+
+        <div class="modal-fixed-footer">
+            <button type="button" class="modal-btn cancel" onclick="closeRecipeFormModal()">Скасувати</button>
+            <button type="button" class="modal-btn submit" onclick="saveRecipeFromModal()">Зберегти рецепт</button>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Modal -->
+<div class="modal-overlay" id="deleteModal">
+    <div class="modal-content">
+        <div class="modal-title" id="deleteModalTitle">Видалити елемент?</div>
+        <div style="font-size: 14px; color: #4a5568; text-align: center;" id="deleteModalText">
+            Ви дійсно хочете видалити цей елемент із каталогу?
+        </div>
+        <div class="modal-actions">
+            <button class="modal-btn cancel" onclick="closeDeleteModal()">Скасувати</button>
+            <button class="modal-btn danger" id="confirmDeleteBtn" onclick="confirmDeleteAction()">Видалити</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const defaultItems = [
+        { id: 1, name: "Продукти", type: "category", icon: "🛒", color: "#38a169", parentCategory: null, isGroup: true },
+        { id: 2, name: "Молочні продукти, яйця", type: "category", icon: "🥛", color: "#319795", parentCategory: "Продукти" },
+        { id: 3, name: "Хліб та випічка", type: "category", icon: "🍞", color: "#d69e2e", parentCategory: "Продукти" },
+        { id: 4, name: "Овочі та фрукти", type: "category", icon: "🍎", color: "#38a169", parentCategory: "Продукти" },
+        { id: 5, name: "М'ясо, птиця, риба та ковбасні вироби", type: "category", icon: "🥩", color: "#e53e3e", parentCategory: "Продукти", isSubGroup: true },
+        { id: 501, name: "М'ясо", type: "category", icon: "🥩", color: "#e53e3e", parentCategory: "М'ясо, птиця, риба та ковбасні вироби" },
+        { id: 502, name: "Птиця", type: "category", icon: "🍗", color: "#dd6b20", parentCategory: "М'ясо, птиця, риба та ковбасні вироби" },
+        { id: 503, name: "Риба та морепродукти", type: "category", icon: "🐟", color: "#3182ce", parentCategory: "М'ясо, птиця, риба та ковбасні вироби" },
+        { id: 504, name: "Ковбасні вироби та делікатеси", type: "category", icon: "🌭", color: "#c53030", parentCategory: "М'ясо, птиця, риба та ковбасні вироби" },
+        { id: 6, name: "Бакалія", type: "category", icon: "🌾", color: "#2b6cb0", parentCategory: "Продукти" },
+        { id: 7, name: "Напої", type: "category", icon: "☕", color: "#319795", parentCategory: "Продукти" },
+        { id: 8, name: "Солодощі та снеки", type: "category", icon: "🍫", color: "#d69e2e", parentCategory: "Продукти" },
+        { id: 9, name: "Побутова хімія", type: "category", icon: "🫧", color: "#805ad5", parentCategory: null },
+        { id: 10, name: "Господарські товари", type: "category", icon: "🧹", color: "#805ad5", parentCategory: null },
+        { id: 11, name: "Особиста гігієна та косметика", type: "category", icon: "🧼", color: "#d69e2e", parentCategory: null },
+        { id: 12, name: "Аптека та здоров'я", type: "category", icon: "💊", color: "#e53e3e", parentCategory: null },
+        { id: 13, name: "Товари для тварин", type: "category", icon: "🐾", color: "#38a169", parentCategory: null },
+        // М'ясо
+        { id: 201, name: "Свинина", type: "product", category: "М'ясо", icon: "🥩", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 202, name: "Яловичина", type: "product", category: "М'ясо", icon: "🥩", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 203, name: "Фарш", type: "product", category: "М'ясо", icon: "🥩", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 204, name: "Телятина", type: "product", category: "М'ясо", icon: "🥩", starred: false, lists: [], checkedLists: [], quantities: {} },
+        // Птиця
+        { id: 211, name: "Куряче філе", type: "product", category: "Птиця", icon: "🍗", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 212, name: "Курячі стегна / гомілки", type: "product", category: "Птиця", icon: "🍗", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 213, name: "Індичка", type: "product", category: "Птиця", icon: "🦃", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 214, name: "Куриця ціла", type: "product", category: "Птиця", icon: "🍗", starred: false, lists: [], checkedLists: [], quantities: {} },
+        // Риба та морепродукти
+        { id: 221, name: "Лосось / Форель", type: "product", category: "Риба та морепродукти", icon: "🐟", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 222, name: "Оселедець", type: "product", category: "Риба та морепродукти", icon: "🐟", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 223, name: "Скумбрія", type: "product", category: "Риба та морепродукти", icon: "🐟", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 224, name: "Креветки", type: "product", category: "Риба та морепродукти", icon: "🦐", starred: false, lists: [], checkedLists: [], quantities: {} },
+        // Ковбасні вироби та делікатеси
+        { id: 231, name: "Варена ковбаса", type: "product", category: "Ковбасні вироби та делікатеси", icon: "🌭", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 232, name: "Ковбаса салямі / копчена", type: "product", category: "Ковбасні вироби та делікатеси", icon: "🥓", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 233, name: "Сосиски / Сардельки", type: "product", category: "Ковбасні вироби та делікатеси", icon: "🌭", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 234, name: "Шинка / Балик", type: "product", category: "Ковбасні вироби та делікатеси", icon: "🥓", starred: false, lists: [], checkedLists: [], quantities: {} },
+        // Молочні продукти, яйця
+        { id: 100, name: "Молоко", type: "product", category: "Молочні продукти, яйця", icon: "🥛", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 101, name: "Яйця курячі", type: "product", category: "Молочні продукти, яйця", icon: "🥚", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 102, name: "Вершкове масло", type: "product", category: "Молочні продукти, яйця", icon: "🧈", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 103, name: "Твердий сир", type: "product", category: "Молочні продукти, яйця", icon: "🧀", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 104, name: "Плавлений сир", type: "product", category: "Молочні продукти, яйця", icon: "🧀", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 105, name: "Кисломолочний сир (творог)", type: "product", category: "Молочні продукти, яйця", icon: "🧀", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 106, name: "Сметана", type: "product", category: "Молочні продукти, яйця", icon: "🥛", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 107, name: "Кефір", type: "product", category: "Молочні продукти, яйця", icon: "🥛", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 108, name: "Йогурт", type: "product", category: "Молочні продукти, яйця", icon: "🥛", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 109, name: "Вершки", type: "product", category: "Молочні продукти, яйця", icon: "🥛", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 110, name: "Згущене молоко", type: "product", category: "Молочні продукти, яйця", icon: "🥫", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 111, name: "Ряжанка", type: "product", category: "Молочні продукти, яйця", icon: "🥛", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 112, name: "Сир кисломолочний солодкий / сирки", type: "product", category: "Молочні продукти, яйця", icon: "🧀", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 113, name: "Бринза / Фета / Моцарела", type: "product", category: "Молочні продукти, яйця", icon: "🧀", starred: false, lists: [], checkedLists: [], quantities: {} },
+        // Хліб та випічка
+        { id: 114, name: "Хліб", type: "product", category: "Хліб та випічка", icon: "🍞", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 115, name: "Батон", type: "product", category: "Хліб та випічка", icon: "🍞", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 116, name: "Лаваш", type: "product", category: "Хліб та випічка", icon: "🫓", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 117, name: "Булочки / Здоба", type: "product", category: "Хліб та випічка", icon: "🥐", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 118, name: "Хлібці", type: "product", category: "Хліб та випічка", icon: "🍘", starred: false, lists: [], checkedLists: [], quantities: {} },
+        // Овочі та фрукти
+        { id: 119, name: "Яблука", type: "product", category: "Овочі та фрукти", icon: "🍎", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 120, name: "Картопля", type: "product", category: "Овочі та фрукти", icon: "🥔", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 121, name: "Морква", type: "product", category: "Овочі та фрукти", icon: "🥕", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 122, name: "Цибуля ріпчаста", type: "product", category: "Овочі та фрукти", icon: "🧅", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 123, name: "Часник", type: "product", category: "Овочі та фрукти", icon: "🧄", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 124, name: "Помідори (томати)", type: "product", category: "Овочі та фрукти", icon: "🍅", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 125, name: "Огірки", type: "product", category: "Овочі та фрукти", icon: "🥒", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 126, name: "Капуста білокачанна", type: "product", category: "Овочі та фрукти", icon: "🥬", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 127, name: "Перець болгарський", type: "product", category: "Овочі та фрукти", icon: "🫑", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 128, name: "Буряк", type: "product", category: "Овочі та фрукти", icon: "🟣", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 129, name: "Зелень (кріп, петрушка)", type: "product", category: "Овочі та фрукти", icon: "🌿", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 130, name: "Банани", type: "product", category: "Овочі та фрукти", icon: "🍌", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 131, name: "Апельсини", type: "product", category: "Овочі та фрукти", icon: "🍊", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 132, name: "Лимони", type: "product", category: "Овочі та фрукти", icon: "🍋", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 133, name: "Виноград", type: "product", category: "Овочі та фрукти", icon: "🍇", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 134, name: "Ківі", type: "product", category: "Овочі та фрукти", icon: "🥝", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 135, name: "Мандарини", type: "product", category: "Овочі та фрукти", icon: "🍊", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 136, name: "Полуниця", type: "product", category: "Овочі та фрукти", icon: "🍓", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 188, name: "Авокадо", type: "product", category: "Овочі та фрукти", icon: "🥑", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 189, name: "Кавун (арбуз)", type: "product", category: "Овочі та фрукти", icon: "🍉", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 190, name: "Диня", type: "product", category: "Овочі та фрукти", icon: "🍈", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 191, name: "Гриби", type: "product", category: "Овочі та фрукти", icon: "🍄", starred: false, lists: [], checkedLists: [], quantities: {} },
+        // Бакалія (включаючи "Желатин" у релізі v76)
+        { id: 137, name: "Гречка", type: "product", category: "Бакалія", icon: "🌾", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 138, name: "Рис", type: "product", category: "Бакалія", icon: "🍚", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 139, name: "Вівсяні пластівці (Геркулес)", type: "product", category: "Бакалія", icon: "🥣", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 140, name: "Пшоно", type: "product", category: "Бакалія", icon: "🌾", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 141, name: "Перлова та ячна крупи", type: "product", category: "Бакалія", icon: "🌾", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 142, name: "Манна крупа", type: "product", category: "Бакалія", icon: "🌾", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 143, name: "Булгур / Кускус", type: "product", category: "Бакалія", icon: "🌾", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 144, name: "Бобові (горох, квасоля, сочевиця)", type: "product", category: "Бакалія", icon: "🫘", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 145, name: "Макарони", type: "product", category: "Бакалія", icon: "🍝", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 146, name: "Спагеті", type: "product", category: "Бакалія", icon: "🍝", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 147, name: "Вермішель", type: "product", category: "Бакалія", icon: "🍝", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 148, name: "Цукор", type: "product", category: "Бакалія", icon: "🧂", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 149, name: "Сіль", type: "product", category: "Бакалія", icon: "🧂", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 150, name: "Борошно (мука)", type: "product", category: "Бакалія", icon: "🌾", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 531, name: "Желатин", type: "product", category: "Бакалія", icon: "🍮", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 151, name: "Олія соняшникова", type: "product", category: "Бакалія", icon: "🌻", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 152, name: "Олія оливкова", type: "product", category: "Бакалія", icon: "🫒", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 153, name: "Оцет", type: "product", category: "Бакалія", icon: "🍾", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 154, name: "Сода харчова та розпушувач", type: "product", category: "Бакалія", icon: "📦", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 155, name: "Дріжджі", type: "product", category: "Бакалія", icon: "🍞", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 156, name: "Крохмаль та панірувальні сухарі", type: "product", category: "Бакалія", icon: "📦", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 157, name: "Чорний перець (мелений та горошком)", type: "product", category: "Бакалія", icon: "🌶️", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 158, name: "Лавровий лист", type: "product", category: "Бакалія", icon: "🌿", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 159, name: "Приправи та спеції", type: "product", category: "Бакалія", icon: "🧂", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 160, name: "Кетчуп та томатна паста", type: "product", category: "Бакалія", icon: "🍅", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 161, name: "Майонез", type: "product", category: "Бакалія", icon: "🥚", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 162, name: "Гірчиця та хрін", type: "product", category: "Бакалія", icon: "🌭", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 163, name: "Соєвий соус", type: "product", category: "Бакалія", icon: "🍾", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 164, name: "Консервований горошок та кукурудза", type: "product", category: "Бакалія", icon: "🌽", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 165, name: "Оливки та маслини", type: "product", category: "Бакалія", icon: "🫒", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 166, name: "Томати та огірки мариновані", type: "product", category: "Бакалія", icon: "🥒", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 167, name: "Квасоля консервована", type: "product", category: "Бакалія", icon: "🥫", starred: false, lists: [], checkedLists: [], quantities: {} },
+        // Напої, солодощі, хімія, госптовари, гігієна, аптека, тварини
+        { id: 168, name: "Вода мінеральна / питна", type: "product", category: "Напої", icon: "💧", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 169, name: "Чай (чорний, зелений, трав'яний)", type: "product", category: "Напої", icon: "🍵", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 170, name: "Кава (мелена, зернова, розчинна)", type: "product", category: "Напої", icon: "☕", starred: true, lists: [], checkedLists: [], quantities: {} },
+        { id: 171, name: "Сік / Нектар", type: "product", category: "Напої", icon: "🧃", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 172, name: "Печиво / Пряники / Вафлі", type: "product", category: "Солодощі та снеки", icon: "🍪", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 173, name: "Шоколад / Цукерки", type: "product", category: "Солодощі та снеки", icon: "🍫", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 174, name: "Мед / Варення", type: "product", category: "Солодощі та снеки", icon: "🍯", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 175, name: "Засіб для миття посуду", type: "product", category: "Побутова хімія", icon: "🫧", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 176, name: "Пральний порошок / гель", type: "product", category: "Побутова хімія", icon: "🧴", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 177, name: "Батарейки", type: "product", category: "Господарські товари", icon: "🔋", starred: true, lists: [], checkedLists: [], quantities: {} },
+        { id: 178, name: "Відро", type: "product", category: "Господарські товари", icon: "🪣", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 179, name: "Кухонна губка", type: "product", category: "Господарські товари", icon: "🧽", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 180, name: "Лампочка", type: "product", category: "Господарські товари", icon: "💡", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 181, name: "Пакети для сміття", type: "product", category: "Господарські товари", icon: "🗑️", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 182, name: "Туалетний папір", type: "product", category: "Особиста гігієна та косметика", icon: "🧻", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 183, name: "Зубна паста", type: "product", category: "Особиста гігієна та косметика", icon: "🦷", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 184, name: "Мило / Гель для душу", type: "product", category: "Особиста гігієна та косметика", icon: "🧼", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 185, name: "Шампунь", type: "product", category: "Особиста гігієна та косметика", icon: "🧴", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 186, name: "Вітаміни", type: "product", category: "Аптека та здоров'я", icon: "💊", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 187, name: "Корм для тварин", type: "product", category: "Товари для тварин", icon: "🐾", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 505, name: "Целюлозні та віскозні серветки", type: "product", category: "Господарські товари", icon: "🧹", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 506, name: "Ганчірки для підлоги", type: "product", category: "Господарські товари", icon: "🧽", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 507, name: "Металеві скребки", type: "product", category: "Господарські товари", icon: "🧼", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 508, name: "Господарські рукавички", type: "product", category: "Господарські товари", icon: "🧤", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 509, name: "Харчова плівка", type: "product", category: "Господарські товари", icon: "🎞️", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 510, name: "Алюмінієва фольга", type: "product", category: "Господарські товари", icon: "📜", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 511, name: "Папір для випічки (пергамент)", type: "product", category: "Господарські товари", icon: "📜", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 512, name: "Фасувальні пакети", type: "product", category: "Господарські товари", icon: "🛍️", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 513, name: "Портативний ліхтарик", type: "product", category: "Господарські товари", icon: "🔦", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 514, name: "Свічки", type: "product", category: "Господарські товари", icon: "🕯️", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 515, name: "Швабра", type: "product", category: "Господарські товари", icon: "🧹", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 516, name: "Віник та щітка для підлоги", type: "product", category: "Господарські товари", icon: "🧹", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 517, name: "Йоржик для унітазу", type: "product", category: "Господарські товари", icon: "🚽", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 518, name: "Сірники / запальничка", type: "product", category: "Господарські товари", icon: "🔥", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 519, name: "Суперклей", type: "product", category: "Господарські товари", icon: "📎", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 520, name: "Прищіпки для білизни", type: "product", category: "Господарські товари", icon: "📌", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 521, name: "Зубочистки", type: "product", category: "Господарські товари", icon: "🪵", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 522, name: "Кондиціонер для білизни", type: "product", category: "Побутова хімія", icon: "🧴", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 523, name: "Чистячий крем / гель (Cif / Domestos)", type: "product", category: "Побутова хімія", icon: "✨", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 524, name: "Засіб для чищення унітазу", type: "product", category: "Побутова хімія", icon: "🚽", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 525, name: "Туалетний блок / стікер", type: "product", category: "Побутова хімія", icon: "🧻", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 526, name: "Засіб для миття скла", type: "product", category: "Побутова хімія", icon: "🪟", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 527, name: "Засіб для прочищення труб", type: "product", category: "Побутова хімія", icon: "🪠", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 528, name: "Засіб проти жиру (антижир)", type: "product", category: "Побутова хімія", icon: "🍳", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 529, name: "Кисневий плямовивідник", type: "product", category: "Побутова хімія", icon: "🫧", starred: false, lists: [], checkedLists: [], quantities: {} },
+        { id: 530, name: "Освіжувач повітря", type: "product", category: "Побутова хімія", icon: "🌸", starred: false, lists: [], checkedLists: [], quantities: {} }
+    ];
+
+    const defaultRecipes = [
+        {
+            id: 9001,
+            title: "Борщ український класичний",
+            category: "Перші страви",
+            icon: "🍲",
+            servings: 4,
+            time: "75 хв",
+            starred: true,
+            ingredients: [
+                { name: "Яловичина", amount: 400, unit: "г" },
+                { name: "Буряк", amount: 2, unit: "шт" },
+                { name: "Картопля", amount: 3, unit: "шт" },
+                { name: "Капуста білокачанна", amount: 250, unit: "г" },
+                { name: "Морква", amount: 1, unit: "шт" },
+                { name: "Цибуля ріпчаста", amount: 1, unit: "шт" },
+                { name: "Кетчуп та томатна паста", amount: 2, unit: "ст. л." },
+                { name: "Олія соняшникова", amount: 3, unit: "ст. л." },
+                { name: "Сметана", amount: 150, unit: "г" }
+            ],
+            steps: [
+                "Зваріть насичений м'ясний бульйон із яловичини (близько 50–60 хвилин), знімаючи піну.",
+                "Натріть буряк, моркву та наріжте цибулю. Протушкуйте на олії з томатною пастою та трохи бульйону.",
+                "Додайте у киплячий бульйон нарізану картоплю, через 10 хвилин — нашатковану капусту та засмажку.",
+                "Проваріть ще 10 хвилин до готовності, посоліть, додайте зелень і подавайте зі сметаною."
+            ]
+        },
+        {
+            id: 9002,
+            title: "Сирники ніжні на сніданок",
+            category: "Сніданки",
+            icon: "🥞",
+            servings: 2,
+            time: "25 хв",
+            starred: true,
+            ingredients: [
+                { name: "Кисломолочний сир (творог)", amount: 400, unit: "г" },
+                { name: "Яйця курячі", amount: 1, unit: "шт" },
+                { name: "Борошно (мука)", amount: 80, unit: "г" },
+                { name: "Цукор", amount: 2, unit: "ст. л." },
+                { name: "Олія соняшникова", amount: 30, unit: "мл" }
+            ],
+            steps: [
+                "Розімніть кисломолочний сир разом із яйцем та цукром до однорідної маси.",
+                "Вмішайте борошно, щоб тісто тримало форму, але залишалося м'яким.",
+                "Сформуйте сирники та обсмажуйте на розігрітій пательні з обох боків до золотистої скоринки."
+            ]
+        },
+        {
+            id: 9003,
+            title: "Салат Цезар з куркою",
+            category: "Салати",
+            icon: "🥗",
+            servings: 2,
+            time: "20 хв",
+            starred: false,
+            ingredients: [
+                { name: "Куряче філе", amount: 300, unit: "г" },
+                { name: "Помідори (томати)", amount: 2, unit: "шт" },
+                { name: "Твердий сир", amount: 80, unit: "г" },
+                { name: "Хліб", amount: 100, unit: "г" },
+                { name: "Олія оливкова", amount: 30, unit: "мл" }
+            ],
+            steps: [
+                "Обсмажте куряче філе з улюбленими спеціями до рум'яної скоринки та наріжте скибочками.",
+                "Підсушіть кубики хліба на сухій або злегка змащеній олією пательні для хрустких грінок.",
+                "З'єднайте курку, помідори, грінки та тертий твердий сир, заправте оливковою олією."
+            ]
+        },
+        {
+            id: 9004,
+            title: "Млинці тонкі на молоці",
+            category: "Випічка та десерти",
+            icon: "🧇",
+            servings: 4,
+            time: "35 хв",
+            starred: false,
+            ingredients: [
+                { name: "Молоко", amount: 500, unit: "мл" },
+                { name: "Яйця курячі", amount: 2, unit: "шт" },
+                { name: "Борошно (мука)", amount: 200, unit: "г" },
+                { name: "Цукор", amount: 2, unit: "ст. л." },
+                { name: "Вершкове масло", amount: 40, unit: "г" }
+            ],
+            steps: [
+                "Збийте яйця з цукром і дрібкою солі, додайте частину молока та просіяне борошно.",
+                "Влийте решту молока й розтоплене вершкове масло, перемішайте до однорідності без грудочок.",
+                "Смажте тонкі млинці на добре розігрітій пательні по 1–1.5 хвилини з кожного боку."
+            ]
+        }
+    ];
+
+    let state = {
+        currentTab: "home",
+        searchQuery: "",
+        collapsedCategories: {},
+        collapsedRecipeCategories: {},
+        recipeFavoritesOnly: false,
+        activeRecipeId: null,
+        activeRecipeServings: null,
+        homeCheckedIngredients: {},
+        editingRecipeId: null,
+        itemToDelete: null,
+        listToDelete: null,
+        recipeToDelete: null,
+        quantityTargetItemId: null,
+        selectedList: null,
+        customLists: [],
+        pendingProductId: null,
+        promptListCandidate: null,
+        items: defaultItems.map(i => ({ ...i, quantities: i.quantities || {} })),
+        recipes: defaultRecipes.map(r => ({ ...r }))
+    };
+
+    const STORAGE_KEYS = [
+        "redmi_shopping_app_data_v76",
+        "redmi_shopping_app_data_v75",
+        "redmi_shopping_app_data_v74",
+        "redmi_shopping_app_data_v73",
+        "redmi_shopping_app_data_v72",
+        "redmi_shopping_app_data_v71"
+    ];
+
+    for (const key of STORAGE_KEYS) {
+        const raw = localStorage.getItem(key);
+        if (raw) {
+            try {
+                const parsed = JSON.parse(raw);
+                if (parsed.items && Array.isArray(parsed.items) && parsed.items.length > 0) {
+                    state.items = parsed.items.map(i => ({
+                        ...i,
+                        quantities: i.quantities || {}
+                    }));
+                }
+                if (parsed.selectedList !== undefined) state.selectedList = parsed.selectedList;
+                if (Array.isArray(parsed.customLists)) state.customLists = parsed.customLists;
+                if (Array.isArray(parsed.recipes) && parsed.recipes.length > 0) state.recipes = parsed.recipes;
+                break;
+            } catch (e) {}
+        }
+    }
+
+    // Ensure default catalog products (including "Желатин" in v76) are present in loaded state
+    defaultItems.forEach(defItem => {
+        const exists = state.items.some(i =>
+            i.type === defItem.type && i.name.toLowerCase() === defItem.name.toLowerCase()
+        );
+        if (!exists) {
+            state.items.push({
+                ...defItem,
+                lists: [...(defItem.lists || [])],
+                checkedLists: [...(defItem.checkedLists || [])],
+                quantities: { ...(defItem.quantities || {}) }
+            });
+        }
+    });
+
+    function persist() {
+        localStorage.setItem("redmi_shopping_app_data_v76", JSON.stringify({
+            items: state.items,
+            selectedList: state.selectedList,
+            customLists: state.customLists,
+            recipes: state.recipes
+        }));
+    }
+
+    function formatQtyNumber(num) {
+        if (typeof num !== "number" || isNaN(num)) return "";
+        const rounded = Math.round(num * 100) / 100;
+        return Number.isInteger(rounded) ? String(rounded) : String(rounded);
+    }
+
+    function formatQuantityObj(qObj) {
+        if (!qObj || typeof qObj.amount !== "number" || isNaN(qObj.amount) || qObj.amount <= 0) {
+            return "";
+        }
+        return `${formatQtyNumber(qObj.amount)} ${qObj.unit || "шт"}`.trim();
+    }
+
+    function getItemQuantityForList(item, listName = state.selectedList) {
+        if (!item || !listName || !item.quantities) return null;
+        const q = item.quantities[listName];
+        if (!q || typeof q.amount !== "number" || q.amount <= 0) return null;
+        return q;
+    }
+
+    function addQuantityToProductInList(product, listName, addAmount, addUnit) {
+        if (!product || !listName) return;
+        if (!product.lists) product.lists = [];
+        if (!product.lists.includes(listName)) {
+            product.lists.push(listName);
+        }
+        if (!product.quantities) product.quantities = {};
+
+        const amt = parseFloat(addAmount);
+        const unit = (addUnit || "шт").trim() || "шт";
+        if (isNaN(amt) || amt <= 0) return;
+
+        const existing = product.quantities[listName];
+        if (!existing || typeof existing.amount !== "number" || existing.amount <= 0) {
+            product.quantities[listName] = { amount: amt, unit };
+            return;
+        }
+
+        let curAmt = existing.amount;
+        let curUnit = (existing.unit || "шт").trim();
+        let nextAmt = amt;
+        let nextUnit = unit;
+
+        // Normalize mass (г <-> кг) and volume (мл <-> л) when adding same-named ingredients
+        if ((curUnit === "г" || curUnit === "кг") && (nextUnit === "г" || nextUnit === "кг")) {
+            const sumGrams = (curUnit === "кг" ? curAmt * 1000 : curAmt) + (nextUnit === "кг" ? nextAmt * 1000 : nextAmt);
+            if (sumGrams >= 1000) {
+                product.quantities[listName] = { amount: Math.round((sumGrams / 1000) * 1000) / 1000, unit: "кг" };
+            } else {
+                product.quantities[listName] = { amount: Math.round(sumGrams * 100) / 100, unit: "г" };
+            }
+            return;
+        }
+
+        if ((curUnit === "мл" || curUnit === "л") && (nextUnit === "мл" || nextUnit === "л")) {
+            const sumMl = (curUnit === "л" ? curAmt * 1000 : curAmt) + (nextUnit === "л" ? nextAmt * 1000 : nextAmt);
+            if (sumMl >= 1000) {
+                product.quantities[listName] = { amount: Math.round((sumMl / 1000) * 1000) / 1000, unit: "л" };
+            } else {
+                product.quantities[listName] = { amount: Math.round(sumMl * 100) / 100, unit: "мл" };
+            }
+            return;
+        }
+
+        if (curUnit === nextUnit) {
+            product.quantities[listName] = { amount: Math.round((curAmt + nextAmt) * 100) / 100, unit: curUnit };
+        } else {
+            // Keep existing unit and add equivalent numeric value if units differ
+            product.quantities[listName] = { amount: Math.round((curAmt + nextAmt) * 100) / 100, unit: curUnit };
+        }
+    }
+
+    function openQuantityModal(itemId, event) {
+        if (event) event.stopPropagation();
+        if (!state.selectedList) {
+            alert("Спочатку оберіть або створіть список покупок у вкладці «Списки».");
+            return;
+        }
+        const item = state.items.find(i => i.id === itemId);
+        if (!item) return;
+
+        state.quantityTargetItemId = itemId;
+        const currentQ = getItemQuantityForList(item, state.selectedList);
+
+        const titleEl = document.getElementById("quantityModalTitle");
+        const subEl = document.getElementById("quantityModalSubtitle");
+        const amtInput = document.getElementById("qtyAmountInput");
+        const unitSelect = document.getElementById("qtyUnitSelect");
+
+        if (titleEl) titleEl.innerText = item.name;
+        if (subEl) subEl.innerText = `Список: ${state.selectedList}`;
+        if (amtInput) {
+            amtInput.value = currentQ ? String(currentQ.amount) : "";
+            setTimeout(() => amtInput.focus(), 50);
+        }
+        if (unitSelect) {
+            unitSelect.value = currentQ && currentQ.unit ? currentQ.unit : "шт";
+        }
+
+        document.getElementById("quantityModal")?.classList.add("active");
+    }
+
+    function closeQuantityModal() {
+        state.quantityTargetItemId = null;
+        document.getElementById("quantityModal")?.classList.remove("active");
+    }
+
+    function saveItemQuantity() {
+        const id = state.quantityTargetItemId;
+        if (!id || !state.selectedList) return;
+        const item = state.items.find(i => i.id === id);
+        if (!item) return;
+
+        const amtRaw = document.getElementById("qtyAmountInput")?.value.trim() || "";
+        const unit = document.getElementById("qtyUnitSelect")?.value || "шт";
+        const parsed = parseFloat(amtRaw);
+
+        if (!item.quantities) item.quantities = {};
+        if (!amtRaw || isNaN(parsed) || parsed <= 0) {
+            delete item.quantities[state.selectedList];
+        } else {
+            item.quantities[state.selectedList] = {
+                amount: Math.round(parsed * 100) / 100,
+                unit
+            };
+        }
+
+        persist();
+        closeQuantityModal();
+        render();
+    }
+
+    function clearItemQuantity() {
+        const id = state.quantityTargetItemId;
+        if (!id || !state.selectedList) return;
+        const item = state.items.find(i => i.id === id);
+        if (item && item.quantities) {
+            delete item.quantities[state.selectedList];
+            persist();
+        }
+        closeQuantityModal();
+        render();
+    }
+
+    function switchTab(tab) {
+        state.currentTab = tab;
+        state.searchQuery = "";
+        if (tab === "catalog") {
+            state.collapsedCategories = {};
+        }
+        if (tab === "recipes") {
+            // All recipe categories and recipes start collapsed on opening "Мої рецепти"
+            state.collapsedRecipeCategories = {};
+        }
+        updateNavActiveStates();
+        render();
+    }
+
+    function updateNavActiveStates() {
+        const tabs = ["tabHome", "tabCatalog", "tabMyList", "tabFavorites", "tabRecipes", "tabLists"];
+        tabs.forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.classList.remove("active", "active-star-tab", "active-recipe-tab");
+        });
+
+        if (state.currentTab === "home") document.getElementById("tabHome")?.classList.add("active");
+        if (state.currentTab === "catalog") document.getElementById("tabCatalog")?.classList.add("active");
+        if (state.currentTab === "mylist") document.getElementById("tabMyList")?.classList.add("active");
+        if (state.currentTab === "favorites") {
+            const el = document.getElementById("tabFavorites");
+            if (el) {
+                el.classList.add("active");
+                el.classList.add("active-star-tab");
+            }
+        }
+        if (["recipes", "recipeDetail", "recipeSteps"].includes(state.currentTab)) {
+            const el = document.getElementById("tabRecipes");
+            if (el) {
+                el.classList.add("active");
+                el.classList.add("active-recipe-tab");
+            }
+        }
+        if (state.currentTab === "lists") document.getElementById("tabLists")?.classList.add("active");
+
+        const bottomNavBar = document.querySelector(".bottom-nav-bar");
+        const contentArea = document.getElementById("contentArea");
+        if (bottomNavBar) {
+            if (state.currentTab === "home") {
+                bottomNavBar.style.display = "none";
+                if (contentArea) contentArea.style.paddingBottom = "24px";
+            } else {
+                bottomNavBar.style.display = "flex";
+                if (contentArea) contentArea.style.paddingBottom = "110px";
+            }
+        }
+    }
+
+    function handleSearchInput(e) {
+        state.searchQuery = e.target.value;
+        const clearBtn = document.getElementById("clearSearchBtn");
+        if (clearBtn) {
+            clearBtn.style.display = state.searchQuery.length > 0 ? "inline-flex" : "none";
+        }
+        if (state.currentTab === "recipes") {
+            renderRecipesList();
+        } else {
+            renderItemsList();
+        }
+    }
+
+    function clearSearch() {
+        state.searchQuery = "";
+        const inputEl = document.getElementById("searchInputField");
+        if (inputEl) {
+            inputEl.value = "";
+            inputEl.focus();
+        }
+        const clearBtn = document.getElementById("clearSearchBtn");
+        if (clearBtn) clearBtn.style.display = "none";
+        if (state.currentTab === "recipes") {
+            renderRecipesList();
+        } else {
+            renderItemsList();
+        }
+    }
+
+    function toggleStar(id, event) {
+        if (event) event.stopPropagation();
+        const item = state.items.find(i => i.id === id);
+        if (item) {
+            item.starred = !item.starred;
+            persist();
+            render();
+        }
+    }
+
+    function isItemInCurrentList(item) {
+        if (!state.selectedList || !item.lists) return false;
+        return item.lists.includes(state.selectedList);
+    }
+
+    function isListEmpty(listName) {
+        return !state.items.some(i => i.type === "product" && i.lists && i.lists.includes(listName));
+    }
+
+    function handleListClick(listName) {
+        state.selectedList = listName;
+        persist();
+
+        if (isListEmpty(listName)) {
+            state.promptListCandidate = listName;
+            openEmptyListPrompt();
+        } else {
+            switchTab("mylist");
+        }
+    }
+
+    function openEmptyListPrompt() {
+        const modal = document.getElementById("emptyListPromptModal");
+        const textEl = document.getElementById("emptyListPromptText");
+        if (textEl) {
+            textEl.innerHTML = `Список <b>"${state.promptListCandidate}"</b> порожній. Бажаєте перейти до каталогу для вибору товарів?`;
+        }
+        if (modal) modal.classList.add("active");
+    }
+
+    function closeEmptyListPrompt() {
+        state.promptListCandidate = null;
+        const modal = document.getElementById("emptyListPromptModal");
+        if (modal) modal.classList.remove("active");
+        switchTab("mylist");
+    }
+
+    function goToCatalogForEmptyList() {
+        const modal = document.getElementById("emptyListPromptModal");
+        if (modal) modal.classList.remove("active");
+        switchTab("catalog");
+    }
+
+    function openPostAddPrompt(titleText = "Товар успішно додано! 🛒") {
+        const modal = document.getElementById("postAddPromptModal");
+        const titleEl = document.getElementById("postAddModalTitle");
+        const textEl = document.getElementById("postAddPromptText");
+        if (titleEl) titleEl.innerText = titleText.includes("⚠️") || titleText.includes("⭐") ? "Увага!" : "Товар додано! 🛒";
+        if (textEl) {
+            textEl.innerHTML = `${titleText}<br>Оберіть подальшу дію:`;
+        }
+        if (modal) modal.classList.add("active");
+    }
+
+    function closePostAddPrompt() {
+        const modal = document.getElementById("postAddPromptModal");
+        if (modal) modal.classList.remove("active");
+    }
+
+    function goToCatalogFromPostAdd() {
+        closePostAddPrompt();
+        state.searchQuery = "";
+        switchTab("catalog");
+    }
+
+    function goToMyListFromPostAdd() {
+        closePostAddPrompt();
+        switchTab("mylist");
+    }
+
+    function goToFavoritesFromPostAdd() {
+        closePostAddPrompt();
+        const favorites = state.items.filter(i => i.type === "product" && i.starred);
+        const unaddedFavorites = favorites.filter(i => !isItemInCurrentList(i));
+
+        if (favorites.length > 0 && unaddedFavorites.length === 0 && state.selectedList) {
+            switchTab("catalog");
+            openPostAddPrompt(`⭐ Усі товари з улюблених вже додано до списку "${state.selectedList}"!`);
+        } else {
+            switchTab("favorites");
+        }
+    }
+
+    function toggleInList(id, event) {
+        if (event) event.stopPropagation();
+        const item = state.items.find(i => i.id === id);
+        if (!item) return;
+
+        if (!item.lists) item.lists = [];
+
+        if (state.currentTab === "mylist" && state.selectedList) {
+            const idx = item.lists.indexOf(state.selectedList);
+            if (idx > -1) {
+                item.lists.splice(idx, 1);
+            }
+            if (item.quantities && item.quantities[state.selectedList]) {
+                delete item.quantities[state.selectedList];
+            }
+            persist();
+            render();
+        } else if ((state.currentTab === "catalog" || state.currentTab === "favorites") && state.selectedList) {
+            const idx = item.lists.indexOf(state.selectedList);
+            if (idx > -1) {
+                openPostAddPrompt(`⚠️ Товар "${item.name}" вже є у списку "${state.selectedList}"!`);
+            } else {
+                item.lists.push(state.selectedList);
+                persist();
+                openPostAddPrompt(`Товар "${item.name}" успішно додано до списку <b>"${state.selectedList}"</b>!`);
+            }
+        } else {
+            state.pendingProductId = id;
+            openSelectListModal();
+        }
+    }
+
+    function openSelectListModal() {
+        const selectEl = document.getElementById("targetListSelect");
+        const existingGroup = document.getElementById("existingListGroup");
+        const newGroup = document.getElementById("newListInputGroup");
+        const modalTitle = document.getElementById("selectListModalTitle");
+
+        if (selectEl) selectEl.innerHTML = "";
+
+        if (state.customLists.length === 0) {
+            if (modalTitle) modalTitle.innerHTML = `Додати до списку<br><span style="font-size: 19px; color: #319795; font-weight: 800;">Новий список</span>`;
+            if (existingGroup) existingGroup.style.display = "none";
+            if (newGroup) newGroup.style.display = "block";
+            const newListNameInput = document.getElementById("newListNameInput");
+            if (newListNameInput) {
+                newListNameInput.value = "";
+                newListNameInput.placeholder = "Наприклад: Дім, Супермаркет...";
+            }
+        } else {
+            if (modalTitle) modalTitle.innerHTML = `Додати до списку<br><span style="font-size: 19px; color: #319795; font-weight: 800;">Виберіть список</span>`;
+            if (existingGroup) existingGroup.style.display = "block";
+            if (newGroup) newGroup.style.display = "none";
+
+            state.customLists.forEach(listName => {
+                const opt = document.createElement("option");
+                opt.value = listName;
+                opt.innerText = listName;
+                if (state.selectedList === listName) {
+                    opt.selected = true;
+                }
+                if (selectEl) selectEl.appendChild(opt);
+            });
+        }
+
+        const selectListModal = document.getElementById("selectListModal");
+        if (selectListModal) selectListModal.classList.add("active");
+    }
+
+    function closeSelectListModal() {
+        state.pendingProductId = null;
+        const selectListModal = document.getElementById("selectListModal");
+        if (selectListModal) selectListModal.classList.remove("active");
+    }
+
+    function confirmAddToList() {
+        const id = state.pendingProductId;
+        if (!id) return;
+
+        const item = state.items.find(i => i.id === id);
+        if (!item) {
+            closeSelectListModal();
+            return;
+        }
+
+        let targetList = state.selectedList;
+
+        if (state.customLists.length === 0) {
+            const newListNameInput = document.getElementById("newListNameInput");
+            const inputVal = newListNameInput ? newListNameInput.value.trim() : "";
+            if (!inputVal) {
+                alert("Будь ласка, введіть назву нового списку.");
+                return;
+            }
+            if (!state.customLists.includes(inputVal)) {
+                state.customLists.push(inputVal);
+            }
+            targetList = inputVal;
+            state.selectedList = inputVal;
+        } else {
+            const targetListSelect = document.getElementById("targetListSelect");
+            const selectedVal = targetListSelect ? targetListSelect.value : "";
+            if (selectedVal) {
+                targetList = selectedVal;
+                state.selectedList = selectedVal;
+            }
+        }
+
+        if (!item.lists) item.lists = [];
+        const alreadyExists = item.lists.includes(targetList);
+        if (!alreadyExists) {
+            item.lists.push(targetList);
+        }
+
+        persist();
+        closeSelectListModal();
+        render();
+
+        if (alreadyExists) {
+            openPostAddPrompt(`⚠️ Товар "${item.name}" вже є у списку "${targetList}"!`);
+        } else {
+            openPostAddPrompt(`Товар "${item.name}" успішно додано до списку <b>"${targetList}"</b>!`);
+        }
+    }
+
+    function isItemCheckedInCurrentList(item) {
+        if (!state.selectedList || !item.checkedLists) return false;
+        return item.checkedLists.includes(state.selectedList);
+    }
+
+    function toggleCheck(id, event) {
+        if (event) event.stopPropagation();
+        const item = state.items.find(i => i.id === id);
+        if (item && state.selectedList) {
+            if (!item.checkedLists) item.checkedLists = [];
+            const idx = item.checkedLists.indexOf(state.selectedList);
+            if (idx > -1) {
+                item.checkedLists.splice(idx, 1);
+            } else {
+                item.checkedLists.push(state.selectedList);
+                item.purchaseCount = (item.purchaseCount || 0) + 1;
+            }
+            persist();
+            render();
+        }
+    }
+
+    function toggleCategoryCollapse(categoryName) {
+        const current = state.collapsedCategories[categoryName];
+        if (current === undefined) {
+            state.collapsedCategories[categoryName] = false;
+        } else {
+            state.collapsedCategories[categoryName] = !current;
+        }
+        render();
+    }
+
+    function sortItems() {
+        const categories = state.items.filter(i => i.type === "category");
+        const products = state.items.filter(i => i.type === "product");
+
+        products.sort((a, b) => a.name.localeCompare(b.name));
+
+        const newItems = [];
+        categories.forEach(cat => {
+            newItems.push(cat);
+            const catProducts = products.filter(p => p.category === cat.name);
+            newItems.push(...catProducts);
+        });
+
+        const unassigned = products.filter(p => !categories.some(c => c.name === p.category));
+        newItems.push(...unassigned);
+
+        state.items = newItems;
+        persist();
+        render();
+    }
+
+    function populateCategorySelect() {
+        const selectCat = document.getElementById("newProductCategory");
+        if (!selectCat) return;
+        selectCat.innerHTML = "";
+        const categories = state.items.filter(i => i.type === "category" && !i.isGroup && !i.isSubGroup);
+        categories.forEach(cat => {
+            const opt = document.createElement("option");
+            opt.value = cat.name;
+            opt.innerText = cat.name;
+            selectCat.appendChild(opt);
+        });
+
+        const optNew = document.createElement("option");
+        optNew.value = "__NEW_CATEGORY__";
+        optNew.innerText = "➕ Створити нову категорію...";
+        selectCat.appendChild(optNew);
+
+        const groupNewCategory = document.getElementById("groupNewCategory");
+        if (groupNewCategory) groupNewCategory.style.display = "none";
+        const newCategoryInput = document.getElementById("newCategoryInput");
+        if (newCategoryInput) newCategoryInput.value = "";
+    }
+
+    function handleCategoryChange() {
+        const selectCat = document.getElementById("newProductCategory");
+        const groupNewCat = document.getElementById("groupNewCategory");
+        if (selectCat && groupNewCat) {
+            if (selectCat.value === "__NEW_CATEGORY__") {
+                groupNewCat.style.display = "flex";
+                const newCatInput = document.getElementById("newCategoryInput");
+                if (newCatInput) newCatInput.focus();
+            } else {
+                groupNewCat.style.display = "none";
+            }
+        }
+    }
+
+    function openModal() {
+        if (state.currentTab === "mylist" && state.selectedList) {
+            const titleEl = document.getElementById("addChoiceModalTitle");
+            if (titleEl) {
+                titleEl.innerHTML = `Додати товари до списку<br><span style="font-size: 19px; color: #319795; font-weight: 800;">${state.selectedList}</span>`;
+            }
+            const choiceModal = document.getElementById("addChoiceModal");
+            if (choiceModal) choiceModal.classList.add("active");
+            return;
+        }
+
+        openAddModalDirectly();
+    }
+
+    function openAddModalDirectly(prefillName = "") {
+        const modalTitle = document.getElementById("modalTitle");
+        const labelInput = document.getElementById("labelInputName");
+        const groupCategory = document.getElementById("groupCategory");
+        const groupNewCat = document.getElementById("groupNewCategory");
+        const groupAddToList = document.getElementById("groupAddToSelectedList");
+        const addToListCheckbox = document.getElementById("addToSelectedListCheckbox");
+        const addToListLabel = document.getElementById("addToSelectedListLabel");
+        const inputName = document.getElementById("newProductName");
+
+        if (inputName) inputName.value = prefillName;
+        if (groupNewCat) groupNewCat.style.display = "none";
+
+        if (state.currentTab === "mylist" && !state.selectedList) {
+            if (modalTitle) modalTitle.innerText = "Мій новий список";
+            if (labelInput) labelInput.innerText = "Назва нового списку";
+            if (inputName) inputName.placeholder = "Наприклад: Супермаркет, Дім...";
+            if (groupCategory) groupCategory.style.display = "none";
+            if (groupAddToList) groupAddToList.style.display = "none";
+        } else if (state.currentTab === "lists") {
+            if (modalTitle) modalTitle.innerText = "Мій новий список";
+            if (labelInput) labelInput.innerText = "Назва нового списку";
+            if (inputName) inputName.placeholder = "Наприклад: Святковий стіл...";
+            if (groupCategory) groupCategory.style.display = "none";
+            if (groupAddToList) groupAddToList.style.display = "none";
+        } else {
+            if (modalTitle) modalTitle.innerText = "Додати новий продукт";
+            if (labelInput) labelInput.innerText = "Назва продукту";
+            if (inputName) inputName.placeholder = "Наприклад: Лампочка, Мука...";
+            if (groupCategory) groupCategory.style.display = "block";
+            populateCategorySelect();
+
+            if (state.currentTab === "catalog" && state.selectedList && groupAddToList) {
+                groupAddToList.style.display = "flex";
+                if (addToListCheckbox) addToListCheckbox.checked = true;
+                if (addToListLabel) addToListLabel.innerText = `Також додати до списку "${state.selectedList}"`;
+            } else if (groupAddToList) {
+                groupAddToList.style.display = "none";
+            }
+        }
+
+        const addModal = document.getElementById("addModal");
+        if (addModal) addModal.classList.add("active");
+        if (inputName) {
+            setTimeout(() => inputName.focus(), 50);
+        }
+    }
+
+    function closeAddChoiceModal() {
+        const choiceModal = document.getElementById("addChoiceModal");
+        if (choiceModal) choiceModal.classList.remove("active");
+    }
+
+    function chooseAddFromCatalog() {
+        closeAddChoiceModal();
+        switchTab("catalog");
+    }
+
+    function chooseAddFromFavorites() {
+        closeAddChoiceModal();
+        const favorites = state.items.filter(i => i.type === "product" && i.starred);
+        if (favorites.length === 0) {
+            openPostAddPrompt("⚠️ У вас поки немає улюблених товарів (⭐). Оберіть інше джерело або створіть новий товар.");
+            setTimeout(() => {
+                const choiceModal = document.getElementById("addChoiceModal");
+                if (choiceModal) choiceModal.classList.add("active");
+            }, 300);
+        } else {
+            switchTab("favorites");
+        }
+    }
+
+    function chooseAddFromRecipes() {
+        closeAddChoiceModal();
+        switchTab("recipes");
+    }
+
+    function chooseAddCustomProduct() {
+        closeAddChoiceModal();
+        openAddModalDirectly();
+    }
+
+    function closeModal() {
+        const addModal = document.getElementById("addModal");
+        if (addModal) addModal.classList.remove("active");
+    }
+
+    function getSmartIcon(name, category) {
+        const lower = name.toLowerCase().trim();
+        if (lower.includes("желатин")) return "🍮";
+        if (lower.includes("велосипед")) return "🚲";
+        if (lower.includes("ламп")) return "💡";
+        if (lower.includes("батарей") || lower.includes("акумулятор")) return "🔋";
+        if (lower.includes("молок")) return "🥛";
+        if (lower.includes("сир")) return "🧀";
+        if (lower.includes("яйц")) return "🥚";
+        if (lower.includes("хліб") || lower.includes("батон")) return "🍞";
+        if (lower.includes("цукор") || lower.includes("сахар")) return "🧂";
+        if (lower.includes("мук") || lower.includes("борошн")) return "🌾";
+        if (lower.includes("м'яч") || lower.includes("мьяч")) return "⚽";
+        if (lower.includes("яблук")) return "🍎";
+        if (lower.includes("банан")) return "🍌";
+        if (lower.includes("авокад") || lower.includes("авакад")) return "🥑";
+        if (lower.includes("кавун") || lower.includes("арбуз")) return "🍉";
+        if (lower.includes("дин")) return "🍈";
+        if (lower.includes("гриб")) return "🍄";
+        if (lower.includes("вод")) return "💧";
+        if (lower.includes("кав")) return "☕";
+        if (lower.includes("чай")) return "🍵";
+        if (lower.includes("мил")) return "🧼";
+        if (lower.includes("папір") || lower.includes("серветк")) return "🧻";
+        if (lower.includes("порошок") || lower.includes("гель")) return "🫧";
+        if (lower.includes("губк")) return "🧽";
+        if (lower.includes("відр")) return "🪣";
+        if (lower.includes("масло") || lower.includes("оливк")) return "🧈";
+        if (lower.includes("макарон") || lower.includes("спагеті")) return "🍝";
+        if (lower.includes("ковбас") || lower.includes("сосиск") || lower.includes("сардель")) return "🌭";
+        if (lower.includes("курк") || lower.includes("куряч") || lower.includes("індич") || lower.includes("качк")) return "🍗";
+        if (lower.includes("свинин") || lower.includes("яловичин") || lower.includes("телятин") || lower.includes("фарш") || lower.includes("м'яс")) return "🥩";
+        if (lower.includes("риб") || lower.includes("лосос") || lower.includes("оселед") || lower.includes("скумбр") || lower.includes("кревет")) return "🐟";
+
+        if (category === "М'ясо") return "🥩";
+        if (category === "Птиця") return "🍗";
+        if (category === "Риба та морепродукти") return "🐟";
+        if (category === "Ковбасні вироби та делікатеси") return "🌭";
+        if (category === "Бакалія") return "🥫";
+        if (category === "Господарські товари") return "🧰";
+
+        return "🛒";
+    }
+
+    function submitModalData() {
+        const inputName = document.getElementById("newProductName");
+        const val = inputName ? inputName.value.trim() : "";
+
+        if (!val) {
+            alert("Будь ласка, введіть назву.");
+            return;
+        }
+
+        if (state.currentTab === "lists" || (state.currentTab === "mylist" && !state.selectedList)) {
+            if (!state.customLists.includes(val)) {
+                state.customLists.push(val);
+            }
+            state.selectedList = val;
+            persist();
+            closeModal();
+            state.promptListCandidate = val;
+            openEmptyListPrompt();
+            return;
+        }
+
+        const existingProduct = state.items.find(i => i.type === "product" && i.name.toLowerCase() === val.toLowerCase());
+
+        if (existingProduct) {
+            closeModal();
+            if (inputName) inputName.value = "";
+
+            if (state.selectedList) {
+                if (!existingProduct.lists) existingProduct.lists = [];
+                const alreadyInList = existingProduct.lists.includes(state.selectedList);
+                if (!alreadyInList) {
+                    existingProduct.lists.push(state.selectedList);
+                    persist();
+                }
+                if (alreadyInList) {
+                    openPostAddPrompt(`⚠️ Товар "${existingProduct.name}" вже є у списку "${state.selectedList}"!`);
+                } else {
+                    openPostAddPrompt(`Товар "${existingProduct.name}" успішно додано до списку <b>"${state.selectedList}"</b>!`);
+                }
+            } else {
+                alert(`Товар з назвою "${existingProduct.name}" вже існує в каталозі!`);
+            }
+            render();
+            return;
+        }
+
+        const categorySelect = document.getElementById("newProductCategory");
+        let category = categorySelect ? categorySelect.value : "Бакалія";
+
+        if (category === "__NEW_CATEGORY__") {
+            const newCatInput = document.getElementById("newCategoryInput");
+            category = newCatInput ? newCatInput.value.trim() : "";
+            if (!category) {
+                alert("Будь ласка, введіть назву нової категорії.");
+                return;
+            }
+            const existingCat = state.items.find(i => i.type === "category" && i.name.toLowerCase() === category.toLowerCase());
+            if (!existingCat) {
+                const colors = ["#319795", "#2b6cb0", "#805ad5", "#d69e2e", "#e53e3e", "#38a169"];
+                const randomColor = colors[Math.floor(Math.random() * colors.length)];
+                state.items.push({
+                    id: Date.now(),
+                    name: category,
+                    type: "category",
+                    icon: "📁",
+                    color: randomColor,
+                    parentCategory: null
+                });
+            } else {
+                category = existingCat.name;
+            }
+        }
+
+        const icon = getSmartIcon(val, category);
+        const addToListCheckbox = document.getElementById("addToSelectedListCheckbox");
+        const shouldAddToSelectedList = Boolean(
+            state.selectedList && (
+                state.currentTab === "mylist" ||
+                (state.currentTab === "catalog" && addToListCheckbox && addToListCheckbox.checked)
+            )
+        );
+
+        const newProduct = {
+            id: Date.now() + 1,
+            name: val,
+            type: "product",
+            category: category,
+            icon: icon,
+            starred: false,
+            lists: shouldAddToSelectedList ? [state.selectedList] : [],
+            checkedLists: [],
+            quantities: {}
+        };
+
+        state.items.push(newProduct);
+        persist();
+        closeModal();
+        render();
+
+        if (shouldAddToSelectedList) {
+            openPostAddPrompt(`Новий товар "${val}" створено та додано до списку <b>"${state.selectedList}"</b>!`);
+        } else {
+            alert(`Новий товар "${val}" успішно додано до каталогу (категорія: ${category})!`);
+        }
+    }
+
+    // ==================== RECIPES LOGIC ====================
+
+    function getRecipeById(id) {
+        return state.recipes.find(r => r.id === id) || null;
+    }
+
+    function getScaledIngredientAmount(recipe, baseAmount) {
+        const baseServings = Math.max(1, Number(recipe.servings) || 1);
+        const currentServings = Math.max(1, Number(state.activeRecipeServings || baseServings));
+        const ratio = currentServings / baseServings;
+        const scaled = (Number(baseAmount) || 0) * ratio;
+        return Math.round(scaled * 100) / 100;
+    }
+
+    function openRecipeDetail(recipeId, event) {
+        if (event) event.stopPropagation();
+        const recipe = getRecipeById(recipeId);
+        if (!recipe) return;
+        state.activeRecipeId = recipeId;
+        state.activeRecipeServings = Math.max(1, Number(recipe.servings) || 4);
+        state.currentTab = "recipeDetail";
+        updateNavActiveStates();
+        render();
+    }
+
+    function openRecipeSteps(recipeId, event) {
+        if (event) event.stopPropagation();
+        const recipe = getRecipeById(recipeId);
+        if (!recipe) return;
+        state.activeRecipeId = recipeId;
+        if (!state.activeRecipeServings) {
+            state.activeRecipeServings = Math.max(1, Number(recipe.servings) || 4);
+        }
+        state.currentTab = "recipeSteps";
+        updateNavActiveStates();
+        render();
+    }
+
+    function changeActiveRecipeServings(delta) {
+        const recipe = getRecipeById(state.activeRecipeId);
+        if (!recipe) return;
+        const current = Math.max(1, Number(state.activeRecipeServings || recipe.servings || 4));
+        const next = Math.min(50, Math.max(1, current + delta));
+        state.activeRecipeServings = next;
+        render();
+    }
+
+    function resetActiveRecipeServings() {
+        const recipe = getRecipeById(state.activeRecipeId);
+        if (!recipe) return;
+        state.activeRecipeServings = Math.max(1, Number(recipe.servings) || 4);
+        render();
+    }
+
+    function toggleRecipeStar(recipeId, event) {
+        if (event) event.stopPropagation();
+        const recipe = getRecipeById(recipeId);
+        if (!recipe) return;
+        recipe.starred = !recipe.starred;
+        persist();
+        render();
+    }
+
+    function toggleHomeIngredient(recipeId, idx, event) {
+        if (event) event.stopPropagation();
+        const key = `${recipeId}_${idx}`;
+        state.homeCheckedIngredients[key] = !state.homeCheckedIngredients[key];
+        render();
+    }
+
+    function ensureProductInCatalog(ingName, amount, unit) {
+        const cleanName = (ingName || "").trim();
+        if (!cleanName) return null;
+        let prod = state.items.find(i => i.type === "product" && i.name.toLowerCase() === cleanName.toLowerCase());
+        if (!prod) {
+            prod = {
+                id: Date.now() + Math.floor(Math.random() * 10000),
+                name: cleanName,
+                type: "product",
+                category: "Бакалія",
+                icon: getSmartIcon(cleanName, "Бакалія"),
+                starred: false,
+                lists: [],
+                checkedLists: [],
+                quantities: {}
+            };
+            state.items.push(prod);
+        }
+        return prod;
+    }
+
+    function addSingleIngredientToShoppingList(recipeId, idx, event) {
+        if (event) event.stopPropagation();
+        const recipe = getRecipeById(recipeId);
+        if (!recipe || !recipe.ingredients || !recipe.ingredients[idx]) return;
+
+        if (!state.selectedList) {
+            alert("Спочатку оберіть або створіть список покупок у вкладці «Списки».");
+            return;
+        }
+
+        const ing = recipe.ingredients[idx];
+        const scaledAmt = getScaledIngredientAmount(recipe, ing.amount);
+        const prod = ensureProductInCatalog(ing.name, scaledAmt, ing.unit);
+        if (!prod) return;
+
+        addQuantityToProductInList(prod, state.selectedList, scaledAmt, ing.unit);
+        persist();
+        render();
+    }
+
+    function addMissingIngredientsToShoppingList(recipeId) {
+        const recipe = getRecipeById(recipeId);
+        if (!recipe || !Array.isArray(recipe.ingredients)) return;
+
+        if (!state.selectedList) {
+            alert("Спочатку оберіть або створіть список покупок у вкладці «Списки».");
+            return;
+        }
+
+        let addedCount = 0;
+        recipe.ingredients.forEach((ing, idx) => {
+            const atHome = Boolean(state.homeCheckedIngredients[`${recipe.id}_${idx}`]);
+            if (atHome) return;
+            const scaledAmt = getScaledIngredientAmount(recipe, ing.amount);
+            const prod = ensureProductInCatalog(ing.name, scaledAmt, ing.unit);
+            if (prod) {
+                addQuantityToProductInList(prod, state.selectedList, scaledAmt, ing.unit);
+                addedCount++;
+            }
+        });
+
+        persist();
+        if (addedCount === 0) {
+            alert("Усі інгредієнти вже позначені як «є вдома» або список інгредієнтів порожній.");
+        } else {
+            openPostAddPrompt(`Додано інгредієнтів (${addedCount}) зі страви <b>«${recipe.title}»</b> до списку <b>"${state.selectedList}"</b>. Кількість підсумовано!`);
+        }
+    }
+
+    function openRecipeFormModal(recipeId = null, event = null) {
+        if (event) event.stopPropagation();
+        state.editingRecipeId = recipeId;
+
+        const titleEl = document.getElementById("recipeFormModalTitle");
+        const nameInput = document.getElementById("recipeTitleInput");
+        const catSelect = document.getElementById("recipeCategorySelect");
+        const servInput = document.getElementById("recipeServingsInput");
+        const timeInput = document.getElementById("recipeTimeInput");
+        const stepsArea = document.getElementById("recipeStepsTextarea");
+        const builder = document.getElementById("recipeIngredientsBuilder");
+
+        if (builder) builder.innerHTML = "";
+
+        if (recipeId) {
+            const recipe = getRecipeById(recipeId);
+            if (!recipe) return;
+            if (titleEl) titleEl.innerText = "Редагувати рецепт";
+            if (nameInput) nameInput.value = recipe.title || "";
+            if (catSelect) catSelect.value = recipe.category || "Основні страви";
+            if (servInput) servInput.value = recipe.servings || 4;
+            if (timeInput) timeInput.value = recipe.time || "30 хв";
+            if (stepsArea) stepsArea.value = (recipe.steps || []).join("\n");
+
+            const ings = recipe.ingredients && recipe.ingredients.length > 0
+                ? recipe.ingredients
+                : [{ name: "", amount: 100, unit: "г" }];
+            ings.forEach(ing => addRecipeIngredientRow(ing.name, ing.amount, ing.unit));
+        } else {
+            if (titleEl) titleEl.innerText = "Додати новий рецепт";
+            if (nameInput) nameInput.value = "";
+            if (catSelect) catSelect.value = "Основні страви";
+            if (servInput) servInput.value = 4;
+            if (timeInput) timeInput.value = "30 хв";
+            if (stepsArea) stepsArea.value = "";
+            addRecipeIngredientRow("", 100, "г");
+        }
+
+        document.getElementById("recipeFormModal")?.classList.add("active");
+    }
+
+    function closeRecipeFormModal() {
+        state.editingRecipeId = null;
+        document.getElementById("recipeFormModal")?.classList.remove("active");
+    }
+
+    function addRecipeIngredientRow(nameVal = "", amtVal = 100, unitVal = "г") {
+        const builder = document.getElementById("recipeIngredientsBuilder");
+        if (!builder) return;
+
+        const row = document.createElement("div");
+        row.className = "ing-row";
+        row.style.flexDirection = "column";
+        row.style.gap = "6px";
+
+        const datalistId = "catalogProductOptions";
+        const productNames = state.items
+            .filter(i => i.type === "product")
+            .map(i => i.name.replace(/"/g, "&quot;"));
+
+        row.innerHTML = `
+            <div style="display: flex; gap: 6px; width: 100%; align-items: center;">
+                <input type="text" list="${datalistId}" class="form-input ing-name-input" placeholder="Назва продукту..." value="${String(nameVal).replace(/"/g, "&quot;")}" style="flex: 1.5; padding: 8px 10px; font-size: 13px;">
+                <button type="button" onclick="this.closest('.ing-row').remove()" title="Видалити рядок" style="background: #fed7d7; color: #9b2c2c; border: none; border-radius: 8px; width: 32px; height: 32px; font-weight: 700; cursor: pointer; flex-shrink: 0;">✕</button>
+            </div>
+            <div style="display: flex; gap: 6px; width: 100%;">
+                <input type="number" step="any" min="0" class="form-input ing-amt-input" placeholder="К-сть" value="${amtVal}" style="flex: 1; padding: 8px 10px; font-size: 13px;">
+                <select class="form-select ing-unit-select" style="flex: 1; padding: 8px 10px; font-size: 13px;">
+                    <option value="г" ${unitVal === "г" ? "selected" : ""}>г</option>
+                    <option value="кг" ${unitVal === "кг" ? "selected" : ""}>кг</option>
+                    <option value="мл" ${unitVal === "мл" ? "selected" : ""}>мл</option>
+                    <option value="л" ${unitVal === "л" ? "selected" : ""}>л</option>
+                    <option value="шт" ${unitVal === "шт" ? "selected" : ""}>шт</option>
+                    <option value="ст. л." ${unitVal === "ст. л." ? "selected" : ""}>ст. л.</option>
+                    <option value="ч. л." ${unitVal === "ч. л." ? "selected" : ""}>ч. л.</option>
+                    <option value="пуч." ${unitVal === "пуч." ? "selected" : ""}>пуч.</option>
+                    <option value="уп" ${unitVal === "уп" ? "selected" : ""}>уп</option>
+                </select>
+            </div>
+            <datalist id="${datalistId}">
+                ${productNames.map(n => `<option value="${n}"></option>`).join("")}
+            </datalist>
+        `;
+        builder.appendChild(row);
+    }
+
+    function saveRecipeFromModal() {
+        const title = document.getElementById("recipeTitleInput")?.value.trim() || "";
+        if (!title) {
+            alert("Будь ласка, введіть назву страви.");
+            return;
+        }
+        const category = document.getElementById("recipeCategorySelect")?.value || "Основні страви";
+        const servings = Math.max(1, parseInt(document.getElementById("recipeServingsInput")?.value || "4", 10) || 4);
+        const time = document.getElementById("recipeTimeInput")?.value.trim() || "30 хв";
+        const stepsRaw = document.getElementById("recipeStepsTextarea")?.value || "";
+        const steps = stepsRaw
+            .split("\n")
+            .map(s => s.replace(/^\d+[\).\s-]+/, "").trim())
+            .filter(Boolean);
+
+        const rowEls = Array.from(document.querySelectorAll("#recipeIngredientsBuilder .ing-row"));
+        const ingredients = [];
+        rowEls.forEach(r => {
+            const ingName = r.querySelector(".ing-name-input")?.value.trim() || "";
+            const amtVal = parseFloat(r.querySelector(".ing-amt-input")?.value || "0");
+            const unitVal = r.querySelector(".ing-unit-select")?.value || "шт";
+            if (ingName) {
+                ingredients.push({
+                    name: ingName,
+                    amount: !isNaN(amtVal) && amtVal > 0 ? amtVal : 1,
+                    unit: unitVal
+                });
+            }
+        });
+
+        const iconByCat = {
+            "Перші страви": "🍲",
+            "Сніданки": "🥞",
+            "Основні страви": "🍽️",
+            "Салати": "🥗",
+            "Випічка та десерти": "🧁"
+        };
+
+        if (state.editingRecipeId) {
+            const recipe = getRecipeById(state.editingRecipeId);
+            if (recipe) {
+                recipe.title = title;
+                recipe.category = category;
+                recipe.servings = servings;
+                recipe.time = time;
+                recipe.ingredients = ingredients;
+                recipe.steps = steps.length > 0 ? steps : ["Приготуйте страву згідно з інгредієнтами."];
+                recipe.icon = iconByCat[category] || recipe.icon || "🍳";
+                state.activeRecipeServings = servings;
+            }
+        } else {
+            const newRecipe = {
+                id: Date.now(),
+                title,
+                category,
+                icon: iconByCat[category] || "🍳",
+                servings,
+                time,
+                starred: false,
+                ingredients,
+                steps: steps.length > 0 ? steps : ["Приготуйте страву згідно з інгредієнтами."]
+            };
+            state.recipes.unshift(newRecipe);
+            state.activeRecipeId = newRecipe.id;
+            state.activeRecipeServings = servings;
+        }
+
+        persist();
+        closeRecipeFormModal();
+        render();
+    }
+
+    function promptDeleteRecipe(recipeId, event) {
+        if (event) event.stopPropagation();
+        const recipe = getRecipeById(recipeId);
+        if (!recipe) return;
+        state.recipeToDelete = recipeId;
+        state.itemToDelete = null;
+        state.listToDelete = null;
+
+        const titleEl = document.getElementById("deleteModalTitle");
+        const textEl = document.getElementById("deleteModalText");
+        if (titleEl) titleEl.innerText = `Видалити рецепт «${recipe.title}»?`;
+        if (textEl) textEl.innerText = "Рецепт буде видалено з розділу «Мої рецепти».";
+        document.getElementById("deleteModal")?.classList.add("active");
+    }
+
+    // ==================== DELETE & LIST HELPERS ====================
+
+    function promptDelete(id, event) {
+        if (event) event.stopPropagation();
+        const item = state.items.find(i => i.id === id);
+        if (!item) return;
+
+        if (state.currentTab === "favorites") {
+            item.starred = false;
+            persist();
+            render();
+            return;
+        }
+
+        if (state.currentTab === "mylist") {
+            state.itemToDelete = id;
+            const titleEl = document.getElementById("deleteModalTitle");
+            const textEl = document.getElementById("deleteModalText");
+            if (titleEl) titleEl.innerText = `Прибрати "${item.name}" з мого списку?`;
+            if (textEl) textEl.innerText = `Товар буде прибрано зі списку, але залишиться у загальному каталозі.`;
+            const deleteModal = document.getElementById("deleteModal");
+            if (deleteModal) deleteModal.classList.add("active");
+            return;
+        }
+
+        state.itemToDelete = id;
+        const titleEl = document.getElementById("deleteModalTitle");
+        const textEl = document.getElementById("deleteModalText");
+
+        if (item.type === "category") {
+            if (titleEl) titleEl.innerText = `Видалити категорію "${item.name}"?`;
+            if (textEl) textEl.innerText = `Усі товари у цій категорії також будуть видалені. Продовжити?`;
+        } else {
+            if (titleEl) titleEl.innerText = `Видалити "${item.name}"?`;
+            if (textEl) textEl.innerText = `Цей товар буде повністю видалено з каталогу.`;
+        }
+
+        const deleteModal = document.getElementById("deleteModal");
+        if (deleteModal) deleteModal.classList.add("active");
+    }
+
+    function promptDeleteListByIndex(idx, event) {
+        const listName = state.customLists[idx];
+        if (listName !== undefined) promptDeleteList(listName, event);
+    }
+
+    function promptDeleteList(listName, event) {
+        if (event) event.stopPropagation();
+        state.listToDelete = listName;
+        const titleEl = document.getElementById("deleteModalTitle");
+        const textEl = document.getElementById("deleteModalText");
+        if (titleEl) titleEl.innerText = `Видалити список "${listName}"?`;
+        if (textEl) textEl.innerText = `Ви дійсно хочете видалити цей список? Товари у загальному каталозі залишаться незмінними.`;
+        const deleteModal = document.getElementById("deleteModal");
+        if (deleteModal) deleteModal.classList.add("active");
+    }
+
+    function confirmDeleteAction() {
+        if (state.recipeToDelete !== null) {
+            const delId = state.recipeToDelete;
+            state.recipes = state.recipes.filter(r => r.id !== delId);
+            state.recipeToDelete = null;
+            persist();
+            closeDeleteModal();
+            if (state.currentTab === "recipeDetail" || state.currentTab === "recipeSteps") {
+                state.currentTab = "recipes";
+            }
+            render();
+            return;
+        }
+
+        if (state.listToDelete !== null) {
+            const listName = state.listToDelete;
+            state.customLists = state.customLists.filter(l => l !== listName);
+            state.items.forEach(item => {
+                if (item.lists) {
+                    item.lists = item.lists.filter(l => l !== listName);
+                }
+                if (item.checkedLists) {
+                    item.checkedLists = item.checkedLists.filter(l => l !== listName);
+                }
+                if (item.quantities && item.quantities[listName]) {
+                    delete item.quantities[listName];
+                }
+            });
+            if (state.selectedList === listName) {
+                state.selectedList = state.customLists.length > 0 ? state.customLists[0] : null;
+            }
+            state.listToDelete = null;
+            persist();
+            closeDeleteModal();
+            render();
+            return;
+        }
+
+        if (state.itemToDelete !== null) {
+            const id = state.itemToDelete;
+            const item = state.items.find(i => i.id === id);
+
+            if (item) {
+                if (state.currentTab === "mylist") {
+                    if (item.lists) {
+                        item.lists = item.lists.filter(l => l !== state.selectedList);
+                    }
+                    if (item.checkedLists) {
+                        item.checkedLists = item.checkedLists.filter(l => l !== state.selectedList);
+                    }
+                    if (item.quantities && state.selectedList && item.quantities[state.selectedList]) {
+                        delete item.quantities[state.selectedList];
+                    }
+                } else if (state.currentTab === "catalog") {
+                    if (item.type === "category") {
+                        const subNames = state.items.filter(c => c.parentCategory === item.name).map(c => c.name);
+                        state.items = state.items.filter(i => i.id !== id && i.category !== item.name && i.parentCategory !== item.name && !subNames.includes(i.category));
+                    } else {
+                        state.items = state.items.filter(i => i.id !== id);
+                    }
+                }
+            }
+
+            persist();
+            closeDeleteModal();
+            render();
+        }
+    }
+
+    function closeDeleteModal() {
+        state.itemToDelete = null;
+        state.listToDelete = null;
+        state.recipeToDelete = null;
+        const deleteModal = document.getElementById("deleteModal");
+        if (deleteModal) deleteModal.classList.remove("active");
+    }
+
+    function getCategoryProductCount(catItem) {
+        if (catItem.isGroup) {
+            const directSubs = state.items.filter(c => c.parentCategory === catItem.name);
+            const subNames = [];
+            directSubs.forEach(s => {
+                subNames.push(s.name);
+                if (s.isSubGroup) {
+                    const deepSubs = state.items.filter(dc => dc.parentCategory === s.name).map(dc => dc.name);
+                    subNames.push(...deepSubs);
+                }
+            });
+            return state.items.filter(p => p.type === "product" && subNames.includes(p.category)).length;
+        } else if (catItem.isSubGroup) {
+            const deepSubNames = state.items.filter(dc => dc.parentCategory === catItem.name).map(dc => dc.name);
+            return state.items.filter(p => p.type === "product" && (p.category === catItem.name || deepSubNames.includes(p.category))).length;
+        } else {
+            return state.items.filter(p => p.type === "product" && p.category === catItem.name).length;
+        }
+    }
+
+    // ==================== RENDERING ====================
+
+    function render() {
+        const area = document.getElementById("contentArea");
+        if (!area) return;
+        area.innerHTML = "";
+
+        updateNavActiveStates();
+
+        if (state.currentTab === "home") {
+            const headerCard = document.createElement("div");
+            headerCard.style.cssText = "background: linear-gradient(135deg, #2b6cb0 0%, #319795 100%); color: white; padding: 16px 18px; border-radius: 16px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 4px 15px rgba(43, 108, 176, 0.25); flex-shrink: 0; margin-bottom: 8px; position: sticky; top: 0; z-index: 10;";
+
+            headerCard.innerHTML = `
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <span style="font-size: 24px; background: rgba(255,255,255,0.2); width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center;">🏠</span>
+                        <div>
+                            <div style="font-size: 12px; opacity: 0.85; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px;">Головна</div>
+                            <div style="font-size: 18px; font-weight: 700;">За покупками</div>
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: 6px;">
+                        <button onclick="alert('Меню додатку: Реліз v76')" title="Меню" style="background: rgba(255,255,255,0.2); border: none; color: white; width: 36px; height: 36px; border-radius: 50%; font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center;">☰</button>
+                        <button onclick="switchTab('catalog')" title="Пошук/Каталог" style="background: rgba(255,255,255,0.2); border: none; color: white; width: 36px; height: 36px; border-radius: 50%; font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center;">🔍</button>
+                        <button onclick="sortItems()" title="Сортування" style="background: rgba(255,255,255,0.2); border: none; color: white; width: 36px; height: 36px; border-radius: 50%; font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center;">⇅</button>
+                    </div>
+                </div>
+                <div style="font-size: 12px; opacity: 0.9; border-top: 1px solid rgba(255,255,255,0.15); padding-top: 6px; margin-top: 2px;">
+                    Ласкаво просимо! Керуйте вашими покупками та рецептами легко.
+                </div>
+            `;
+            area.appendChild(headerCard);
+
+            const quickNavTitle = document.createElement("div");
+            quickNavTitle.style.cssText = "font-size: 14px; font-weight: 700; color: #4a5568; margin-top: 8px; margin-bottom: 4px; padding-left: 4px;";
+            quickNavTitle.innerText = "Швидкий перехід:";
+            area.appendChild(quickNavTitle);
+
+            const catalogCount = state.items.filter(i => i.type === "product").length;
+            const recipesCount = state.recipes.length;
+
+            // Expressive Catalog button
+            const catalogCard = document.createElement("div");
+            catalogCard.style.cssText = "background: linear-gradient(135deg, #319795 0%, #38a169 100%); color: white; border-radius: 16px; padding: 16px 18px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 6px 20px rgba(56, 161, 105, 0.35); cursor: pointer; transition: transform 0.15s; flex-shrink: 0;";
+            catalogCard.onclick = () => switchTab("catalog");
+            catalogCard.innerHTML = `
+                <div>
+                    <div style="font-size: 17px; font-weight: 800; color: #ffffff; display: flex; align-items: center; gap: 8px;">📖 Каталог товарів</div>
+                    <div style="font-size: 12.5px; color: rgba(255,255,255,0.92); margin-top: 3px; font-weight: 500;">Перегляд усіх товарів (${catalogCount}) і категорій</div>
+                </div>
+                <div style="font-size: 20px; color: white; background: rgba(255,255,255,0.25); width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center;">➔</div>
+            `;
+            area.appendChild(catalogCard);
+
+            // Expressive "Мої рецепти" button matching "Каталог товарів"
+            const recipesCard = document.createElement("div");
+            recipesCard.style.cssText = "background: linear-gradient(135deg, #dd6b20 0%, #d69e2e 100%); color: white; border-radius: 16px; padding: 16px 18px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 6px 20px rgba(221, 107, 32, 0.35); cursor: pointer; transition: transform 0.15s; flex-shrink: 0;";
+            recipesCard.onclick = () => switchTab("recipes");
+            recipesCard.innerHTML = `
+                <div>
+                    <div style="font-size: 17px; font-weight: 800; color: #ffffff; display: flex; align-items: center; gap: 8px;">🍳 Мої рецепти</div>
+                    <div style="font-size: 12.5px; color: rgba(255,255,255,0.95); margin-top: 3px; font-weight: 500;">Збережені страви (${recipesCount}), порції та додавання у список</div>
+                </div>
+                <div style="font-size: 20px; color: white; background: rgba(255,255,255,0.25); width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center;">➔</div>
+            `;
+            area.appendChild(recipesCard);
+
+            const secondaryBtnsData = [
+                { title: "📝 Обраний список", desc: state.selectedList ? `Поточний: ${state.selectedList}` : "Список покупок не вибрано", tab: "mylist", color: "#2b6cb0" },
+                { title: "⭐ Улюблені товари", desc: "Швидкий доступ до обраних продуктів", tab: "favorites", color: "#d69e2e" },
+                { title: "📚 Усі мої списки", desc: `${state.customLists.length} створених списків`, tab: "lists", color: "#805ad5" }
+            ];
+
+            secondaryBtnsData.forEach(item => {
+                const btnCard = document.createElement("div");
+                btnCard.style.cssText = `background: white; border-radius: 14px; padding: 13px 16px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 2px 8px rgba(0,0,0,0.04); cursor: pointer; border-left: 6px solid ${item.color}; transition: transform 0.1s; flex-shrink: 0;`;
+                btnCard.onclick = () => switchTab(item.tab);
+                btnCard.innerHTML = `
+                    <div>
+                        <div style="font-size: 15px; font-weight: 700; color: #2d3748;">${item.title}</div>
+                        <div style="font-size: 12px; color: #718096; margin-top: 2px;">${item.desc}</div>
+                    </div>
+                    <div style="font-size: 16px; color: #a0aec0;">➔</div>
+                `;
+                area.appendChild(btnCard);
+            });
+            return;
+        }
+
+        if (state.currentTab === "lists") {
+            const headerCard = document.createElement("div");
+            headerCard.style.cssText = "background: linear-gradient(135deg, #2b6cb0 0%, #4c51bf 100%); color: white; padding: 16px 18px; border-radius: 16px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 4px 15px rgba(43, 108, 176, 0.25); flex-shrink: 0; margin-bottom: 8px; position: sticky; top: 0; z-index: 10;";
+
+            const listsCount = state.customLists.length;
+
+            headerCard.innerHTML = `
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <span style="font-size: 24px; background: rgba(255,255,255,0.2); width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center;">📚</span>
+                        <div>
+                            <div style="font-size: 12px; opacity: 0.85; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px;">Керування</div>
+                            <div style="font-size: 18px; font-weight: 700;">Мої Списки (${listsCount})</div>
+                        </div>
+                    </div>
+                    <button onclick="switchTab('home')" style="background: rgba(255,255,255,0.2); border: none; color: white; padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; cursor: pointer;">← На головну</button>
+                </div>
+                <div style="font-size: 12px; opacity: 0.9; border-top: 1px solid rgba(255,255,255,0.15); padding-top: 6px; margin-top: 2px;">
+                    Створюйте та керуйте списками покупок
+                </div>
+                <button onclick="openModal()" style="background: rgba(255, 255, 255, 0.95); border: none; color: #2b6cb0; padding: 12px; border-radius: 12px; font-weight: 700; font-size: 13px; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.1); text-align: center; width: 100%; transition: background 0.2s;">
+                    + СТВОРИТИ НОВИЙ СПИСОК
+                </button>
+            `;
+            area.appendChild(headerCard);
+
+            if (state.customLists.length === 0) {
+                const emptyDiv = document.createElement("div");
+                emptyDiv.style.cssText = "text-align: center; color: #a0aec0; margin-top: 40px; font-size: 14px;";
+                emptyDiv.innerText = "Немає створених списків";
+                area.appendChild(emptyDiv);
+            } else {
+                state.customLists.forEach((listName, idx) => {
+                    const listProducts = state.items.filter(i => i.type === "product" && i.lists && i.lists.includes(listName));
+                    const totalCount = listProducts.length;
+                    const checkedCount = listProducts.filter(i => i.checkedLists && i.checkedLists.includes(listName)).length;
+                    const subtitleText = totalCount === 0
+                        ? "Порожній список (натисніть для наповнення)"
+                        : `Товарів: ${totalCount} (куплено: ${checkedCount})`;
+
+                    const card = document.createElement("div");
+                    card.className = "item-card full-width-card";
+                    card.style.borderLeftColor = state.selectedList === listName ? "#319795" : "#2b6cb0";
+                    card.onclick = () => handleListClick(listName);
+
+                    card.innerHTML = `
+                        <div class="item-left">
+                            <div class="item-img-wrap">📋</div>
+                            <div class="item-text-group">
+                                <div class="item-title">${listName}</div>
+                                <div class="item-subtitle">${subtitleText}</div>
+                            </div>
+                        </div>
+                        <div class="item-right">
+                            <span style="background: ${totalCount > 0 ? "#e6fffa" : "#edf2f7"}; color: ${totalCount > 0 ? "#2c7a7b" : "#718096"}; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 12px;">
+                                ${totalCount}
+                            </span>
+                            <button class="dots-menu-btn" onclick="promptDeleteListByIndex(${idx}, event)" title="Видалити список">⋮</button>
+                        </div>
+                    `;
+                    area.appendChild(card);
+                });
+            }
+            return;
+        }
+
+        if (state.currentTab === "recipes") {
+            const escapedSearchVal = state.searchQuery.replace(/"/g, "&quot;");
+            const headerCard = document.createElement("div");
+            headerCard.style.cssText = "background: linear-gradient(135deg, #dd6b20 0%, #d69e2e 100%); color: white; padding: 16px 18px; border-radius: 16px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 4px 15px rgba(221, 107, 32, 0.25); flex-shrink: 0; margin-bottom: 8px; position: sticky; top: 0; z-index: 10;";
+
+            headerCard.innerHTML = `
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+                    <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
+                        <span style="font-size: 24px; background: rgba(255,255,255,0.22); width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">🍳</span>
+                        <div style="min-width: 0;">
+                            <div style="font-size: 11px; opacity: 0.9; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">Кулінарна книга</div>
+                            <div style="font-size: 18px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Мої рецепти (${state.recipes.length})</div>
+                        </div>
+                    </div>
+                    <button onclick="switchTab('home')" style="background: rgba(255,255,255,0.22); border: none; color: white; padding: 7px 12px; border-radius: 20px; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; flex-shrink: 0;">← На головну</button>
+                </div>
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+                    <div style="font-size: 12px; opacity: 0.95;">
+                        ${state.selectedList ? 'Список: <b>' + state.selectedList + '</b>' : 'Список покупок не обрано'}
+                    </div>
+                    <button id="recipeFavFilterBtn" onclick="toggleRecipeFavoritesFilter()" class="filter-pill-btn ${state.recipeFavoritesOnly ? 'active' : ''}">⭐ Улюблені</button>
+                </div>
+                <div class="search-box-wrap" style="margin-top: 2px; margin-bottom: 0;">
+                    <span style="font-size: 16px;">🔍</span>
+                    <input type="text" id="searchInputField" placeholder="Пошук рецепту або інгредієнта..." value="${escapedSearchVal}" oninput="handleSearchInput(event)" autocomplete="off">
+                    <button id="clearSearchBtn" onclick="clearSearch()" title="Очистити пошук" style="display: ${state.searchQuery.length > 0 ? "inline-flex" : "none"}; background: #edf2f7; border: none; color: #4a5568; width: 22px; height: 22px; border-radius: 50%; font-size: 12px; font-weight: 700; cursor: pointer; align-items: center; justify-content: center; flex-shrink: 0;">✕</button>
+                </div>
+                <button onclick="openRecipeFormModal(null)" style="background: rgba(255, 255, 255, 0.96); border: none; color: #9c4221; padding: 12px; border-radius: 12px; font-weight: 800; font-size: 13px; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.1); text-align: center; width: 100%;">
+                    + ДОДАТИ НОВИЙ РЕЦЕПТ
+                </button>
+            `;
+            area.appendChild(headerCard);
+
+            const recipesContainer = document.createElement("div");
+            recipesContainer.id = "recipesListContainer";
+            recipesContainer.style.cssText = "display: flex; flex-direction: column; gap: 10px;";
+            area.appendChild(recipesContainer);
+
+            renderRecipesList();
+            return;
+        }
+
+        if (state.currentTab === "recipeDetail") {
+            const recipe = getRecipeById(state.activeRecipeId);
+            if (!recipe) {
+                switchTab("recipes");
+                return;
+            }
+            const currentServings = Math.max(1, Number(state.activeRecipeServings || recipe.servings || 4));
+            const baseServings = Math.max(1, Number(recipe.servings || 4));
+
+            const topBar = document.createElement("div");
+            topBar.style.cssText = "background: linear-gradient(135deg, #dd6b20 0%, #c05621 100%); color: white; padding: 14px 16px; border-radius: 16px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 4px 14px rgba(192, 86, 33, 0.25); flex-shrink: 0;";
+            topBar.innerHTML = `
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+                    <button onclick="switchTab('recipes')" style="background: rgba(255,255,255,0.22); border: none; color: white; padding: 6px 12px; border-radius: 16px; font-size: 12px; font-weight: 700; cursor: pointer;">← Усі рецепти</button>
+                    <div style="display: flex; gap: 6px;">
+                        <button onclick="toggleRecipeStar(${recipe.id}, event)" style="background: rgba(255,255,255,0.22); border: none; color: ${recipe.starred ? "#fef08a" : "#ffffff"}; padding: 6px 10px; border-radius: 16px; font-size: 14px; cursor: pointer;">${recipe.starred ? "★" : "☆"}</button>
+                        <button onclick="openRecipeFormModal(${recipe.id}, event)" style="background: rgba(255,255,255,0.22); border: none; color: white; padding: 6px 10px; border-radius: 16px; font-size: 12px; font-weight: 700; cursor: pointer;">✏️ Редагувати</button>
+                        <button onclick="promptDeleteRecipe(${recipe.id}, event)" style="background: rgba(255,255,255,0.22); border: none; color: white; padding: 6px 10px; border-radius: 16px; font-size: 12px; font-weight: 700; cursor: pointer;">🗑️</button>
+                    </div>
+                </div>
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <div style="width: 46px; height: 46px; border-radius: 14px; background: rgba(255,255,255,0.22); display: flex; align-items: center; justify-content: center; font-size: 24px; flex-shrink: 0;">${recipe.icon || "🍳"}</div>
+                    <div>
+                        <div style="font-size: 18px; font-weight: 800; line-height: 1.25;">${recipe.title}</div>
+                        <div style="font-size: 12px; opacity: 0.92; margin-top: 3px;">${recipe.category} • ⏱️ ${recipe.time || "30 хв"}</div>
+                    </div>
+                </div>
+            `;
+            area.appendChild(topBar);
+
+            // Portion scaler card with proportional auto-scaling of all ingredients
+            const portionCard = document.createElement("div");
+            portionCard.style.cssText = "background: #ffffff; border-radius: 16px; padding: 14px 16px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); border-left: 6px solid #dd6b20; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-shrink: 0;";
+            portionCard.innerHTML = `
+                <div>
+                    <div style="font-size: 14px; font-weight: 800; color: #2d3748;">🍽️ Кількість порцій</div>
+                    <div style="font-size: 11.5px; color: #718096; margin-top: 2px;">Базова норма: ${baseServings} порц. • Пропорційний перерахунок</div>
+                </div>
+                <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
+                    <button type="button" class="portion-stepper-btn" onclick="changeActiveRecipeServings(-1)">−</button>
+                    <span style="min-width: 34px; text-align: center; font-size: 16px; font-weight: 800; color: #c05621;">${currentServings}</span>
+                    <button type="button" class="portion-stepper-btn" onclick="changeActiveRecipeServings(1)">+</button>
+                    ${currentServings !== baseServings ? `<button type="button" onclick="resetActiveRecipeServings()" title="Повернути базову норму" style="background: #fffaf0; color: #c05621; border: 1px solid #fbd38d; border-radius: 8px; padding: 6px 8px; font-size: 11px; font-weight: 700; cursor: pointer;">↺</button>` : ""}
+                </div>
+            `;
+            area.appendChild(portionCard);
+
+            // Button opening dedicated step-by-step cooking page
+            const stepsBtnCard = document.createElement("button");
+            stepsBtnCard.type = "button";
+            stepsBtnCard.style.cssText = "background: linear-gradient(135deg, #2b6cb0 0%, #319795 100%); color: #ffffff; border: none; border-radius: 16px; padding: 15px 18px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 4px 14px rgba(43, 108, 176, 0.25); cursor: pointer; width: 100%; flex-shrink: 0; text-align: left;";
+            stepsBtnCard.onclick = () => openRecipeSteps(recipe.id);
+            const stepsCount = Array.isArray(recipe.steps) ? recipe.steps.length : 0;
+            stepsBtnCard.innerHTML = `
+                <div>
+                    <div style="font-size: 15px; font-weight: 800;">👨‍🍳 Опис процесу приготування</div>
+                    <div style="font-size: 12px; opacity: 0.92; margin-top: 2px;">Відкрити окрему сторінку покрокового приготування (${stepsCount} кр.)</div>
+                </div>
+                <span style="font-size: 18px; background: rgba(255,255,255,0.22); width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">➔</span>
+            `;
+            area.appendChild(stepsBtnCard);
+
+            // Expanded Ingredients Section
+            const ingCard = document.createElement("div");
+            ingCard.style.cssText = "background: #ffffff; border-radius: 16px; padding: 16px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); display: flex; flex-direction: column; gap: 10px; flex-shrink: 0;";
+
+            const ingHeader = document.createElement("div");
+            ingHeader.style.cssText = "display: flex; justify-content: space-between; align-items: center;";
+            ingHeader.innerHTML = `
+                <div style="font-size: 15px; font-weight: 800; color: #2d3748;">🥕 Інгредієнти (${(recipe.ingredients || []).length})</div>
+                <div style="font-size: 11px; color: #718096;">Натисніть галочку, якщо є вдома</div>
+            `;
+            ingCard.appendChild(ingHeader);
+
+            (recipe.ingredients || []).forEach((ing, idx) => {
+                const scaledAmt = getScaledIngredientAmount(recipe, ing.amount);
+                const formattedScaled = `${formatQtyNumber(scaledAmt)} ${ing.unit || "шт"}`.trim();
+                const baseFormatted = `${formatQtyNumber(ing.amount)} ${ing.unit || "шт"}`.trim();
+                const atHome = Boolean(state.homeCheckedIngredients[`${recipe.id}_${idx}`]);
+
+                const row = document.createElement("div");
+                row.style.cssText = `display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border-radius: 12px; background: ${atHome ? "#f0fff4" : "#f8fafc"}; border: 1px solid ${atHome ? "#9ae6b4" : "#e2e8f0"};`;
+
+                row.innerHTML = `
+                    <div style="display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; cursor: pointer;" onclick="toggleHomeIngredient(${recipe.id}, ${idx}, event)">
+                        <div class="checkbox-custom ${atHome ? "checked" : ""}" style="${atHome ? "background:#38a169;border-color:#38a169;" : ""}">${atHome ? "✓" : ""}</div>
+                        <div style="min-width: 0;">
+                            <div style="font-size: 14px; font-weight: 700; color: ${atHome ? "#718096" : "#2d3748"}; text-decoration: ${atHome ? "line-through" : "none"}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${ing.name}</div>
+                            <div style="font-size: 12px; color: #c05621; font-weight: 700; margin-top: 1px;">
+                                ${formattedScaled}
+                                ${currentServings !== baseServings ? `<span style="font-size: 11px; color: #718096; font-weight: 500;"> (база: ${baseFormatted})</span>` : ""}
+                            </div>
+                        </div>
+                    </div>
+                    <button type="button" onclick="addSingleIngredientToShoppingList(${recipe.id}, ${idx}, event)" title="Додати в обраний список покупок" style="background: #e6fffa; color: #234e52; border: 1px solid #81e6d9; border-radius: 10px; padding: 6px 10px; font-size: 11.5px; font-weight: 700; cursor: pointer; white-space: nowrap; flex-shrink: 0;">+ Список</button>
+                `;
+                ingCard.appendChild(row);
+            });
+
+            const addAllBtn = document.createElement("button");
+            addAllBtn.type = "button";
+            addAllBtn.style.cssText = "background: linear-gradient(135deg, #319795 0%, #38a169 100%); color: #ffffff; border: none; border-radius: 12px; padding: 13px 16px; font-size: 13.5px; font-weight: 800; cursor: pointer; width: 100%; margin-top: 4px; box-shadow: 0 3px 10px rgba(56, 161, 105, 0.25);";
+            addAllBtn.innerText = state.selectedList
+                ? `🛒 Додати відсутні інгредієнти у «${state.selectedList}»`
+                : "🛒 Додати відсутні інгредієнти до списку";
+            addAllBtn.onclick = () => addMissingIngredientsToShoppingList(recipe.id);
+            ingCard.appendChild(addAllBtn);
+
+            area.appendChild(ingCard);
+            return;
+        }
+
+        if (state.currentTab === "recipeSteps") {
+            const recipe = getRecipeById(state.activeRecipeId);
+            if (!recipe) {
+                switchTab("recipes");
+                return;
+            }
+            const currentServings = Math.max(1, Number(state.activeRecipeServings || recipe.servings || 4));
+
+            const stepsHeader = document.createElement("div");
+            stepsHeader.style.cssText = "background: linear-gradient(135deg, #2b6cb0 0%, #319795 100%); color: white; padding: 16px 18px; border-radius: 16px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 4px 15px rgba(43, 108, 176, 0.25); flex-shrink: 0;";
+            stepsHeader.innerHTML = `
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+                    <button type="button" onclick="state.currentTab='recipeDetail'; updateNavActiveStates(); render();" style="background: rgba(255,255,255,0.22); border: none; color: white; padding: 6px 12px; border-radius: 16px; font-size: 12px; font-weight: 700; cursor: pointer;">← До рецепту</button>
+                    <div style="display: flex; gap: 6px;">
+                        <button type="button" onclick="switchTab('recipes')" style="background: rgba(255,255,255,0.22); border: none; color: white; padding: 6px 11px; border-radius: 16px; font-size: 12px; font-weight: 700; cursor: pointer;">🍳 Усі рецепти</button>
+                        <button type="button" onclick="switchTab('home')" style="background: rgba(255,255,255,0.22); border: none; color: white; padding: 6px 11px; border-radius: 16px; font-size: 12px; font-weight: 700; cursor: pointer;">🏠 На головну</button>
+                    </div>
+                </div>
+                <div>
+                    <div style="font-size: 11px; opacity: 0.88; text-transform: uppercase; letter-spacing: 0.5px;">Процес приготування • ${currentServings} порц.</div>
+                    <div style="font-size: 18px; font-weight: 800; margin-top: 2px;">${recipe.icon || "🍳"} ${recipe.title}</div>
+                </div>
+            `;
+            area.appendChild(stepsHeader);
+
+            const stepsList = Array.isArray(recipe.steps) && recipe.steps.length > 0
+                ? recipe.steps
+                : ["Приготуйте страву за рецептом."];
+
+            stepsList.forEach((stepText, index) => {
+                const stepCard = document.createElement("div");
+                stepCard.style.cssText = "background: #ffffff; border-radius: 16px; padding: 16px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); border-left: 6px solid #319795; display: flex; flex-direction: column; gap: 8px; flex-shrink: 0;";
+                stepCard.innerHTML = `
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <span style="background: #e6fffa; color: #234e52; font-size: 13px; font-weight: 800; padding: 4px 10px; border-radius: 10px;">Крок ${index + 1}</span>
+                    </div>
+                    <div style="font-size: 15.5px; line-height: 1.6; color: #2d3748; font-weight: 500;">${stepText}</div>
+                `;
+                area.appendChild(stepCard);
+            });
+
+            const bottomReturnBar = document.createElement("div");
+            bottomReturnBar.style.cssText = "display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; flex-shrink: 0;";
+            bottomReturnBar.innerHTML = `
+                <button type="button" onclick="state.currentTab='recipeDetail'; updateNavActiveStates(); render();" class="modal-btn submit" style="padding: 12px; font-size: 13px;">← Повернутися до рецепту</button>
+                <button type="button" onclick="switchTab('recipes')" class="modal-btn orange" style="padding: 12px; font-size: 13px;">🍳 Усі рецепти</button>
+                <button type="button" onclick="switchTab('home')" class="modal-btn cancel" style="padding: 12px; font-size: 13px;">🏠 На головну</button>
+            `;
+            area.appendChild(bottomReturnBar);
+            return;
+        }
+
+        const allProducts = state.items.filter(i => i.type === "product");
+        const allFavorites = state.items.filter(i => i.type === "product" && i.starred);
+
+        const catalogTotalCount = allProducts.length;
+        const favoritesTotalCount = allFavorites.length;
+
+        if (state.currentTab === "catalog") {
+            const addButtonText = "+ ДОДАТИ НОВИЙ ПРОДУКТ";
+            const escapedSearchVal = state.searchQuery.replace(/"/g, "&quot;");
+
+            const headerCard = document.createElement("div");
+            headerCard.style.cssText = "background: linear-gradient(135deg, #319795 0%, #38a169 100%); color: white; padding: 16px 18px; border-radius: 16px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 4px 15px rgba(56, 161, 105, 0.25); flex-shrink: 0; margin-bottom: 8px; position: sticky; top: 0; z-index: 10;";
+
+            headerCard.innerHTML = `
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <span style="font-size: 24px; background: rgba(255,255,255,0.2); width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center;">📖</span>
+                        <div>
+                            <div style="font-size: 12px; opacity: 0.85; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px;">Довідник</div>
+                            <div style="font-size: 18px; font-weight: 700;">Каталог Товарів (${catalogTotalCount})</div>
+                        </div>
+                    </div>
+                    <button onclick="switchTab('home')" style="background: rgba(255,255,255,0.2); border: none; color: white; padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; cursor: pointer;">← На головну</button>
+                </div>
+                <div style="font-size: 12px; opacity: 0.9; border-top: 1px solid rgba(255,255,255,0.15); padding-top: 6px; margin-top: 2px;">
+                    ${state.selectedList ? 'Активний список для додавання: <b>' + state.selectedList + '</b>' : 'Оберіть список для швидкого додавання товарів'}
+                </div>
+                <div class="search-box-wrap" style="margin-top: 2px; margin-bottom: 0;">
+                    <span style="font-size: 16px;">🔍</span>
+                    <input type="text" id="searchInputField" placeholder="Шукати товари у каталозі..." value="${escapedSearchVal}" oninput="handleSearchInput(event)" autocomplete="off">
+                    <button id="clearSearchBtn" onclick="clearSearch()" title="Очистити пошук" style="display: ${state.searchQuery.length > 0 ? "inline-flex" : "none"}; background: #edf2f7; border: none; color: #4a5568; width: 22px; height: 22px; border-radius: 50%; font-size: 12px; font-weight: 700; cursor: pointer; align-items: center; justify-content: center; flex-shrink: 0;">✕</button>
+                </div>
+                <button onclick="openAddModalDirectly()" style="background: rgba(255, 255, 255, 0.95); border: none; color: #276749; padding: 12px; border-radius: 12px; font-weight: 700; font-size: 13px; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.1); text-align: center; width: 100%; transition: background 0.2s;">
+                    ${addButtonText}
+                </button>
+            `;
+            area.appendChild(headerCard);
+        } else if (state.currentTab === "mylist") {
+            const headerCard = document.createElement("div");
+            headerCard.style.cssText = "background: linear-gradient(135deg, #319795 0%, #2b6cb0 100%); color: white; padding: 16px 18px; border-radius: 16px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 4px 15px rgba(49, 151, 149, 0.25); flex-shrink: 0; margin-bottom: 8px; position: sticky; top: 0; z-index: 10;";
+
+            const listTitle = state.selectedList ? state.selectedList : "Список не вибрано";
+            const myListCount = state.selectedList ? state.items.filter(i => i.type === "product" && isItemInCurrentList(i)).length : 0;
+            const subtitleText = state.selectedList ? `Активний список покупок (${myListCount} товарів)` : 'Оберіть або створіть список у вкладці "Списки"';
+
+            headerCard.innerHTML = `
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <span style="font-size: 24px; background: rgba(255,255,255,0.2); width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center;">📋</span>
+                        <div>
+                            <div style="font-size: 12px; opacity: 0.85; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px;">Обраний список</div>
+                            <div style="font-size: 18px; font-weight: 700; word-break: break-all;">${listTitle} ${state.selectedList ? '(' + myListCount + ')' : ''}</div>
+                        </div>
+                    </div>
+                    <button onclick="switchTab('lists')" style="background: rgba(255,255,255,0.2); border: none; color: white; padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; cursor: pointer; transition: background 0.2s;">Змінити</button>
+                </div>
+                <div style="font-size: 12px; opacity: 0.9; border-top: 1px solid rgba(255,255,255,0.15); padding-top: 6px; margin-top: 2px;">
+                    ${subtitleText}
+                </div>
+                <button onclick="openModal()" style="background: rgba(255, 255, 255, 0.95); border-radius: 12px; border: none; color: #2b6cb0; padding: 12px; font-weight: 700; font-size: 13px; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.1); text-align: center; width: 100%; transition: background 0.2s;">
+                    + ДОДАТИ ТОВАР У СПИСОК
+                </button>
+            `;
+            area.appendChild(headerCard);
+        } else if (state.currentTab === "favorites") {
+            const headerCard = document.createElement("div");
+            headerCard.style.cssText = "background: linear-gradient(135deg, #d69e2e 0%, #b7791f 100%); color: white; padding: 16px 18px; border-radius: 16px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 4px 15px rgba(214, 158, 46, 0.25); flex-shrink: 0; margin-bottom: 8px; position: sticky; top: 0; z-index: 10;";
+
+            headerCard.innerHTML = `
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <span style="font-size: 24px; background: rgba(255,255,255,0.2); width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center;">⭐</span>
+                        <div>
+                            <div style="font-size: 12px; opacity: 0.85; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px;">Обране</div>
+                            <div style="font-size: 18px; font-weight: 700;">Улюблені Товари (${favoritesTotalCount})</div>
+                        </div>
+                    </div>
+                    <button onclick="switchTab('home')" style="background: rgba(255,255,255,0.2); border: none; color: white; padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; cursor: pointer;">← На головну</button>
+                </div>
+                <div style="font-size: 12px; opacity: 0.9; border-top: 1px solid rgba(255,255,255,0.15); padding-top: 6px; margin-top: 2px;">
+                    Швидке додавання улюблених товарів до списку
+                </div>
+            `;
+            area.appendChild(headerCard);
+
+            if (favoritesTotalCount === 0) {
+                const noticeDiv = document.createElement("div");
+                noticeDiv.style.cssText = "background: #fff; padding: 16px; border-radius: 12px; text-align: center; color: #d69e2e; font-weight: 600; margin-top: 15px; box-shadow: 0 2px 6px rgba(0,0,0,0.04);";
+                noticeDiv.innerHTML = "⭐ Улюблені товари закінчилися!<br><span style='font-size: 12px; color: #718096; font-weight: 400;'>Позначте товари зірочкою в каталозі, щоб вони з'явилися тут.</span>";
+                area.appendChild(noticeDiv);
+                return;
+            }
+        }
+
+        const listContainer = document.createElement("div");
+        listContainer.id = "itemsListContainer";
+        listContainer.style.cssText = "display: flex; flex-direction: column; gap: 10px;";
+        area.appendChild(listContainer);
+
+        renderItemsList();
+    }
+
+    function toggleRecipeFavoritesFilter() {
+        state.recipeFavoritesOnly = !state.recipeFavoritesOnly;
+        const btn = document.getElementById("recipeFavFilterBtn");
+        if (btn) btn.classList.toggle("active", state.recipeFavoritesOnly);
+        renderRecipesList();
+    }
+
+    function toggleRecipeCategoryCollapse(catName) {
+        // Default on open is collapsed (true), so clicking expands (false)
+        const current = state.collapsedRecipeCategories[catName];
+        state.collapsedRecipeCategories[catName] = current === false ? true : false;
+        renderRecipesList();
+    }
+
+    function renderRecipesList() {
+        const container = document.getElementById("recipesListContainer");
+        if (!container) {
+            render();
+            return;
+        }
+        container.innerHTML = "";
+
+        const q = state.searchQuery.toLowerCase().trim();
+        const filtered = state.recipes.filter(r => {
+            if (state.recipeFavoritesOnly && !r.starred) return false;
+            if (!q) return true;
+            const inTitle = (r.title || "").toLowerCase().includes(q);
+            const inCat = (r.category || "").toLowerCase().includes(q);
+            const inIng = Array.isArray(r.ingredients) && r.ingredients.some(ing => (ing.name || "").toLowerCase().includes(q));
+            return inTitle || inCat || inIng;
+        });
+
+        if (filtered.length === 0) {
+            const empty = document.createElement("div");
+            empty.style.cssText = "text-align: center; color: #718096; margin-top: 28px; font-size: 14px;";
+            empty.innerText = "Рецептів за обраним фільтром не знайдено";
+            container.appendChild(empty);
+            return;
+        }
+
+        const categoriesOrder = ["Перші страви", "Сніданки", "Основні страви", "Салати", "Випічка та десерти"];
+        const extraCats = Array.from(new Set(filtered.map(r => r.category).filter(c => c && !categoriesOrder.includes(c))));
+        const allCats = [...categoriesOrder, ...extraCats];
+
+        allCats.forEach(cat => {
+            const catRecipes = filtered.filter(r => r.category === cat);
+            if (catRecipes.length === 0) return;
+
+            const isSearching = q !== "";
+            const isCollapsed = isSearching ? false : state.collapsedRecipeCategories[cat] !== false;
+
+            const catCard = document.createElement("div");
+            catCard.className = "item-card group-card";
+            catCard.style.borderLeftColor = "#dd6b20";
+            catCard.onclick = () => toggleRecipeCategoryCollapse(cat);
+
+            catCard.innerHTML = `
+                <div class="item-left">
+                    <div class="item-img-wrap">🍽️</div>
+                    <div class="item-text-group">
+                        <div class="item-title">${cat}</div>
+                        <div class="item-subtitle">Рецептів: ${catRecipes.length}</div>
+                    </div>
+                </div>
+                <div class="item-right">
+                    <span class="category-arrow ${isCollapsed ? "collapsed" : ""}">▼</span>
+                </div>
+            `;
+            container.appendChild(catCard);
+
+            if (!isCollapsed) {
+                catRecipes.forEach(recipe => {
+                    const rCard = document.createElement("div");
+                    rCard.className = "item-card subcat-card";
+                    rCard.style.borderLeftColor = "#d69e2e";
+                    rCard.onclick = () => openRecipeDetail(recipe.id);
+
+                    const ingCount = Array.isArray(recipe.ingredients) ? recipe.ingredients.length : 0;
+                    rCard.innerHTML = `
+                        <div class="item-left">
+                            <button class="star-toggle ${recipe.starred ? "active" : ""}" onclick="toggleRecipeStar(${recipe.id}, event)">${recipe.starred ? "★" : "☆"}</button>
+                            <div class="item-img-wrap">${recipe.icon || "🍳"}</div>
+                            <div class="item-text-group">
+                                <div class="item-title">${recipe.title}</div>
+                                <div class="item-subtitle">${recipe.servings || 4} порц. • ${ingCount} інгр. • ${recipe.time || "30 хв"}</div>
+                            </div>
+                        </div>
+                        <div class="item-right">
+                            <span style="font-size: 13px; color: #a0aec0;">➔</span>
+                        </div>
+                    `;
+                    container.appendChild(rCard);
+                });
+            }
+        });
+    }
+
+    function renderItemsList() {
+        const listContainer = document.getElementById("itemsListContainer");
+        if (!listContainer) {
+            render();
+            return;
+        }
+        listContainer.innerHTML = "";
+
+        const normalizedQuery = state.searchQuery.toLowerCase().trim();
+        const rawTrimmedQuery = state.searchQuery.trim();
+
+        const list = state.items.filter(item => {
+            const match = normalizedQuery === "" || item.name.toLowerCase().includes(normalizedQuery);
+            if (state.currentTab === "mylist") {
+                return match && item.type === "product" && isItemInCurrentList(item);
+            }
+            if (state.currentTab === "favorites") {
+                return match && item.type === "product" && item.starred;
+            }
+            return match;
+        });
+
+        if (state.currentTab === "mylist") {
+            list.sort((a, b) => {
+                const aChecked = isItemCheckedInCurrentList(a);
+                const bChecked = isItemCheckedInCurrentList(b);
+                return (aChecked === bChecked) ? 0 : aChecked ? 1 : -1;
+            });
+        }
+
+        if (list.length === 0) {
+            const emptyDiv = document.createElement("div");
+            emptyDiv.style.cssText = "text-align: center; color: #718096; margin-top: 24px; font-size: 14px; display: flex; flex-direction: column; align-items: center; gap: 12px;";
+            const emptyText = document.createElement("div");
+            emptyText.innerText = state.currentTab === "favorites"
+                ? "Немає улюблених товарів"
+                : (state.currentTab === "mylist" && !state.selectedList
+                    ? "Не вибрано жодного списку. Перейдіть у вкладку 'Списки'"
+                    : "Нічого не знайдено за запитом");
+            emptyDiv.appendChild(emptyText);
+
+            if (state.currentTab === "catalog" && rawTrimmedQuery !== "") {
+                const quickAddBtn = document.createElement("button");
+                quickAddBtn.style.cssText = "background: #319795; color: #ffffff; border: none; padding: 12px 18px; border-radius: 12px; font-size: 13px; font-weight: 700; cursor: pointer; box-shadow: 0 3px 10px rgba(49, 151, 149, 0.25);";
+                quickAddBtn.innerText = `➕ Додати новий продукт "${rawTrimmedQuery}"`;
+                quickAddBtn.onclick = () => openAddModalDirectly(rawTrimmedQuery);
+                emptyDiv.appendChild(quickAddBtn);
+            }
+
+            listContainer.appendChild(emptyDiv);
+            return;
+        }
+
+        const categories = state.items.filter(i => i.type === "category");
+        const categoryColorMap = {};
+        categories.forEach(c => {
+            categoryColorMap[c.name] = c.color || "#2b6cb0";
+        });
+
+        const isSearching = normalizedQuery !== "";
+
+        if (isSearching || state.currentTab !== "catalog") {
+            list.forEach(item => {
+                renderCard(listContainer, item, categoryColorMap);
+            });
+
+            if (state.currentTab === "catalog" && rawTrimmedQuery !== "") {
+                const exactExists = state.items.some(i => i.type === "product" && i.name.toLowerCase() === normalizedQuery);
+                if (!exactExists) {
+                    const quickAddWrap = document.createElement("div");
+                    quickAddWrap.style.cssText = "margin-top: 6px; display: flex; justify-content: center;";
+                    const quickAddBtn = document.createElement("button");
+                    quickAddBtn.style.cssText = "background: #ffffff; color: #276749; border: 2px dashed #38a169; padding: 12px 16px; border-radius: 14px; font-size: 13px; font-weight: 700; cursor: pointer; width: 100%;";
+                    quickAddBtn.innerText = `➕ Створити новий продукт "${rawTrimmedQuery}"`;
+                    quickAddBtn.onclick = () => openAddModalDirectly(rawTrimmedQuery);
+                    quickAddWrap.appendChild(quickAddBtn);
+                    listContainer.appendChild(quickAddWrap);
+                }
+            }
+        } else {
+            const topGroups = categories.filter(c => c.isGroup);
+            const independentCats = categories.filter(c => !c.isGroup && c.parentCategory === null);
+
+            topGroups.forEach(group => {
+                renderCard(listContainer, group, categoryColorMap);
+                const isGroupCollapsed = state.collapsedCategories[group.name] !== false;
+
+                if (!isGroupCollapsed) {
+                    const subcats = categories.filter(c => c.parentCategory === group.name);
+                    subcats.forEach(subcat => {
+                        renderCard(listContainer, subcat, categoryColorMap);
+                        const isSubCollapsed = state.collapsedCategories[subcat.name] !== false;
+                        if (!isSubCollapsed) {
+                            if (subcat.isSubGroup) {
+                                const deepSubcats = categories.filter(dc => dc.parentCategory === subcat.name);
+                                deepSubcats.forEach(deepSubcat => {
+                                    renderCard(listContainer, deepSubcat, categoryColorMap, true);
+                                    const isDeepCollapsed = state.collapsedCategories[deepSubcat.name] !== false;
+                                    if (!isDeepCollapsed) {
+                                        const deepProds = list.filter(p => p.type === "product" && p.category === deepSubcat.name);
+                                        deepProds.sort((a, b) => (b.purchaseCount || 0) - (a.purchaseCount || 0) || a.name.localeCompare(b.name));
+                                        deepProds.forEach(prod => {
+                                            renderCard(listContainer, prod, categoryColorMap, true);
+                                        });
+                                    }
+                                });
+                            }
+                            const prods = list.filter(p => p.type === "product" && p.category === subcat.name);
+                            prods.sort((a, b) => (b.purchaseCount || 0) - (a.purchaseCount || 0) || a.name.localeCompare(b.name));
+                            prods.forEach(prod => {
+                                renderCard(listContainer, prod, categoryColorMap);
+                            });
+                        }
+                    });
+                }
+            });
+
+            independentCats.forEach(cat => {
+                renderCard(listContainer, cat, categoryColorMap);
+                const isCatCollapsed = state.collapsedCategories[cat.name] !== false;
+                if (!isCatCollapsed) {
+                    const prods = list.filter(p => p.type === "product" && p.category === cat.name);
+                    prods.sort((a, b) => (b.purchaseCount || 0) - (a.purchaseCount || 0) || a.name.localeCompare(b.name));
+                    prods.forEach(prod => {
+                        renderCard(listContainer, prod, categoryColorMap);
+                    });
+                }
+            });
+        }
+    }
+
+    function renderCard(area, item, categoryColorMap, isDeepLevel = false) {
+        const card = document.createElement("div");
+
+        if (item.type === "category") {
+            if (item.isGroup) {
+                card.className = "item-card group-card";
+            } else if (isDeepLevel) {
+                card.className = "item-card sub-subcat-card";
+            } else if (item.parentCategory) {
+                card.className = "item-card subcat-card";
+            } else {
+                card.className = "item-card";
+            }
+
+            card.style.borderLeftColor = item.color;
+            const isCollapsed = state.collapsedCategories[item.name] !== false;
+            const count = getCategoryProductCount(item);
+
+            card.onclick = () => toggleCategoryCollapse(item.name);
+
+            const leftHTML = `
+                <div class="item-left">
+                    <div class="item-img-wrap">${item.icon}</div>
+                    <div class="item-text-group">
+                        <div class="item-title">${item.name}</div>
+                        <div class="item-subtitle">Товарів: ${count}</div>
+                    </div>
+                </div>
+            `;
+            const rightHTML = `
+                <div class="item-right">
+                    <span class="category-arrow ${isCollapsed ? "collapsed" : ""}">▼</span>
+                    ${state.currentTab === "catalog" && !item.isGroup && !item.isSubGroup ? `<button class="dots-menu-btn" onclick="promptDelete(${item.id}, event)" title="Видалити категорію">⋮</button>` : ""}
+                </div>
+            `;
+            card.innerHTML = leftHTML + rightHTML;
+        } else {
+            if (state.currentTab === "mylist" || state.currentTab === "favorites") {
+                card.className = "item-card full-width-card";
+            } else if (isDeepLevel) {
+                card.className = "item-card sub-subcat-product-card";
+            } else {
+                let isSubProduct = false;
+                const catObj = state.items.find(c => c.type === "category" && c.name === item.category);
+                if (catObj && catObj.parentCategory) {
+                    isSubProduct = true;
+                }
+                card.className = isSubProduct ? "item-card subcat-product-card" : "item-card product-card";
+            }
+
+            const parentColor = categoryColorMap[item.category] || "#805ad5";
+            card.style.borderLeftColor = parentColor;
+
+            const inCurrentList = isItemInCurrentList(item);
+            const qtyText = state.selectedList ? formatQuantityObj(getItemQuantityForList(item, state.selectedList)) : "";
+
+            let leftHTML = "";
+            if (state.currentTab === "mylist") {
+                const isChecked = isItemCheckedInCurrentList(item);
+                leftHTML = `
+                    <div class="item-left">
+                        <div class="checkbox-custom ${isChecked ? "checked" : ""}" onclick="toggleCheck(${item.id}, event)">${isChecked ? "✓" : ""}</div>
+                        <div class="item-img-wrap">${item.icon}</div>
+                        <div class="item-text-group">
+                            <div class="item-title" style="${isChecked ? "text-decoration: line-through; color: #a0aec0;" : ""}">${item.name}</div>
+                            <div class="item-subtitle">${item.category}</div>
+                        </div>
+                    </div>
+                `;
+            } else {
+                leftHTML = `
+                    <div class="item-left">
+                        <button class="star-toggle ${item.starred ? "active" : ""}" onclick="toggleStar(${item.id}, event)">${item.starred ? "★" : "☆"}</button>
+                        <div class="item-img-wrap">${item.icon}</div>
+                        <div class="item-text-group">
+                            <div class="item-title">${item.name}</div>
+                            <div class="item-subtitle">${item.category}</div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            const qtyBtnHTML = state.selectedList
+                ? `<button type="button" class="qty-pill-btn ${qtyText ? "" : "empty"}" onclick="openQuantityModal(${item.id}, event)" title="Задати кількість або вагу">${qtyText ? qtyText : "+ к-сть"}</button>`
+                : "";
+
+            const rightHTML = `
+                <div class="item-right">
+                    ${qtyBtnHTML}
+                    <button class="dots-menu-btn" onclick="toggleInList(${item.id}, event)" title="${inCurrentList ? "Видалити зі списку" : "Додати у список"}">
+                        ${inCurrentList ? "🛒" : "➕"}
+                    </button>
+                    ${state.currentTab === "catalog" ? `<button class="dots-menu-btn" onclick="promptDelete(${item.id}, event)" title="Видалити товар">⋮</button>` : ""}
+                    ${state.currentTab === "favorites" ? `<button class="dots-menu-btn" onclick="promptDelete(${item.id}, event)" title="Прибрати з улюблених" style="color: #d69e2e;">★</button>` : ""}
+                </div>
+            `;
+            card.innerHTML = leftHTML + rightHTML;
+        }
+
+        area.appendChild(card);
+    }
+
+    render();
+
+    if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+            navigator.serviceWorker.register("./sw.js")
+                .then((reg) => console.log("SW registered:", reg.scope))
+                .catch((err) => console.warn("SW registration failed:", err));
+        });
+    }
+</script>
+
+</body>
+</html>
